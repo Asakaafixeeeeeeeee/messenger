@@ -1,0 +1,90 @@
+import { supabase } from '../config/supabase';
+import type { User } from '../types/user';
+
+export const getUserProfile = async (userId: string): Promise<User | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error fetching user profile:', error);
+    return null;
+  }
+};
+
+export const searchUsers = async (query: string, currentUserId: string, limit = 10): Promise<User[]> => {
+  try {
+    const normalizedQuery = query.replace(/^@/, '').toLowerCase();
+    
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .neq('id', currentUserId)
+      .or(`username.ilike.%${normalizedQuery}%,display_name.ilike.%${normalizedQuery}%`)
+      .limit(limit);
+    
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Error searching users:', error);
+    return [];
+  }
+};
+
+export const checkUsernameAvailability = async (username: string): Promise<boolean> => {
+  try {
+    const normalizedUsername = username.replace(/^@/, '').toLowerCase();
+    const { count, error } = await supabase
+      .from('users')
+      .select('id', { count: 'exact' })
+      .eq('username', normalizedUsername);
+    
+    if (error) throw error;
+    return (count || 0) === 0;
+  } catch (error) {
+    console.error('Error checking username:', error);
+    return false;
+  }
+};
+
+export const updateUserProfile = async (userId: string, updates: Partial<User>): Promise<User | null> => {
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .update(updates)
+      .eq('id', userId)
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    return null;
+  }
+};
+
+export const uploadAvatar = async (userId: string, file: File): Promise<string | null> => {
+  try {
+    const fileName = `${userId}-${Date.now()}`;
+    const { error } = await supabase.storage
+      .from('avatars')
+      .upload(fileName, file, { upsert: true });
+    
+    if (error) throw error;
+    
+    const { data: publicUrl } = supabase.storage
+      .from('avatars')
+      .getPublicUrl(fileName);
+    
+    return publicUrl.publicUrl;
+  } catch (error) {
+    console.error('Error uploading avatar:', error);
+    return null;
+  }
+};

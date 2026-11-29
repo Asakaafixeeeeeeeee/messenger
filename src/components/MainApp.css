@@ -1,0 +1,32 @@
+.main-app {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.main-app-container {
+  display: flex;
+  height: 100%;
+  gap: 1px;
+  background-color: var(--border);
+}
+
+@media (max-width: 768px) {
+  .main-app-container {
+    flex-direction: column;
+  }
+}
+
+.main-app-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  background-color: var(--bg-primary);
+}
