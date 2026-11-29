@@ -8,10 +8,10 @@ import type { User } from '../types/user';
 export default function App() {
   const { user, currentStep, setUser, setLoading, setStep } = useAuthStore();
   const [mounted, setMounted] = useState(false);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const supabaseConfigured = APP_CONFIG.SUPABASE_URL && APP_CONFIG.SUPABASE_ANON_KEY;
 
   useEffect(() => {
-    setLoading(true);
     let unsubscribe: (() => void) | null = null;
 
     const initAuth = async () => {
@@ -20,42 +20,54 @@ export default function App() {
         if (!supabaseConfigured) {
           console.log('Supabase not configured. Running in demo mode.');
           setStep('complete');
-          setLoading(false);
+          setSessionLoading(false);
           setMounted(true);
           return;
         }
 
         const { supabase } = await import('../config/supabase');
+        
+        // Try to restore session from browser storage
         const { data: { session } } = await supabase.auth.getSession();
         
         if (session?.user) {
-          const { data: userData } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-          
-          if (userData) {
-            setUser(userData as User);
-            setStep('complete');
+          try {
+            const { data: userData } = await supabase
+              .from('users')
+              .select('*')
+              .eq('id', session.user.id)
+              .single();
+            
+            if (userData) {
+              setUser(userData as User);
+              setStep('complete');
+            }
+          } catch (error) {
+            console.error('Failed to load user profile:', error);
+            // User exists in auth but not in users table, skip for now
+            setStep('welcome');
           }
         } else {
           setStep('welcome');
         }
         
-        // Set up auth state listener
+        // Set up auth state listener for future changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
           async (_event: any, session: any) => {
             if (session?.user) {
-              const { data: userData } = await supabase
-                .from('users')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
-              
-              if (userData) {
-                setUser(userData as User);
-                setStep('complete');
+              try {
+                const { data: userData } = await supabase
+                  .from('users')
+                  .select('*')
+                  .eq('id', session.user.id)
+                  .single();
+                
+                if (userData) {
+                  setUser(userData as User);
+                  setStep('complete');
+                }
+              } catch (error) {
+                console.error('Failed to load user profile:', error);
               }
             } else {
               setUser(null);
@@ -65,11 +77,11 @@ export default function App() {
         );
 
         unsubscribe = () => subscription?.unsubscribe();
-        setLoading(false);
+        setSessionLoading(false);
         setMounted(true);
       } catch (error) {
         console.error('Auth error:', error);
-        setLoading(false);
+        setSessionLoading(false);
         setMounted(true);
       }
     };
@@ -81,7 +93,7 @@ export default function App() {
     };
   }, [setUser, setLoading, setStep, supabaseConfigured]);
 
-  if (!mounted) {
+  if (!mounted || sessionLoading) {
     return (
       <div style={{
         display: 'flex',

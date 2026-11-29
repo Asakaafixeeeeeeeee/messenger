@@ -15,6 +15,7 @@ export default function Onboarding() {
     onboardingData,
     setStep,
     setOnboardingData,
+    setUser,
   } = useAuthStore();
 
   useEffect(() => {
@@ -125,8 +126,61 @@ export default function Onboarding() {
     }
   };
 
-  const handleFinishProfile = async () => {
+  const handleFinishProfile = async (profilePhoto?: File) => {
     try {
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session?.user?.id) {
+        throw new Error('User not found');
+      }
+
+      const userId = data.session.user.id;
+      let avatarUrl: string | null = null;
+
+      // Upload profile photo if provided
+      if (profilePhoto) {
+        const fileExt = profilePhoto.name.split('.').pop();
+        const fileName = `${userId}/avatar.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(fileName, profilePhoto, { upsert: true });
+
+        if (uploadError) {
+          throw new Error('Failed to upload photo');
+        }
+
+        const { data: publicUrl } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(fileName);
+
+        avatarUrl = publicUrl.publicUrl;
+      }
+
+      // Update user profile in database
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({
+          username: onboardingData.username || '',
+          avatar_url: avatarUrl,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', userId);
+
+      if (updateError) {
+        throw new Error('Failed to save profile');
+      }
+
+      // Fetch updated user data
+      const { data: userData } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (userData) {
+        setUser(userData);
+      }
+
       setStep('complete');
     } catch (err) {
       throw new Error(err instanceof Error ? err.message : 'Failed to save profile');
@@ -134,7 +188,42 @@ export default function Onboarding() {
   };
 
   const handleSkipProfile = async () => {
-    setStep('complete');
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session?.user?.id) {
+        throw new Error('User not found');
+      }
+
+      const userId = data.session.user.id;
+
+      // Update user profile without photo
+      const { error } = await supabase
+        .from('users')
+        .update({
+          username: onboardingData.username || '',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', userId);
+
+      if (error) {
+        throw new Error('Failed to save profile');
+      }
+
+      // Fetch updated user data
+      const { data: userData } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (userData) {
+        setUser(userData);
+      }
+
+      setStep('complete');
+    } catch (err) {
+      throw new Error(err instanceof Error ? err.message : 'Failed to skip profile');
+    }
   };
 
   return (

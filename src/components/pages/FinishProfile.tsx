@@ -3,12 +3,11 @@ import { Camera, ChevronRight } from 'lucide-react';
 import './Auth.css';
 
 interface FinishProfileProps {
-  onContinue: (profilePhoto?: File, about?: string) => Promise<void>;
+  onContinue: (profilePhoto?: File) => Promise<void>;
   onSkip: () => Promise<void>;
 }
 
 export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps) {
-  const [about, setAbout] = useState('');
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -41,7 +40,7 @@ export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps
   const handleContinue = async () => {
     setLoading(true);
     try {
-      await onContinue(profilePhoto || undefined, about || undefined);
+      await onContinue(profilePhoto || undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save profile');
     } finally {
@@ -64,7 +63,7 @@ export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps
     <div className="auth-container">
       <div className="auth-card">
         <h1 className="auth-title">Finish your profile</h1>
-        <p className="auth-description">Add a photo and tell us about yourself (optional)</p>
+        <p className="auth-description">Add a photo (optional)</p>
 
         <div className="profile-setup-content">
           {error && <div className="auth-error">{error}</div>}
@@ -94,21 +93,6 @@ export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps
                 </>
               )}
             </button>
-          </div>
-
-          {/* About Section */}
-          <div className="form-group">
-            <label className="form-label">About (optional)</label>
-            <textarea
-              placeholder="What's your status?"
-              value={about}
-              onChange={(e) => setAbout(e.target.value)}
-              maxLength={150}
-              disabled={loading}
-              className="auth-textarea"
-              rows={3}
-            />
-            <span className="char-count">{about.length}/150</span>
           </div>
 
           {/* Action Buttons */}
