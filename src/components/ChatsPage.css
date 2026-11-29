@@ -379,9 +379,9 @@
 .bottom-tabs.floating-nav {
   position: fixed;
   bottom: 12px;
-  left: 12px;
-  right: 12px;
-  width: calc(100% - 24px);
+  left: 8px;
+  right: 8px;
+  width: calc(100% - 16px);
   height: 70px;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(20px);
@@ -390,9 +390,9 @@
   border-top: 1px solid rgba(20, 184, 166, 0.2);
   border-radius: 20px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  padding: 0 4px;
+  padding: 0 2px;
   display: flex;
-  justify-content: space-between;
+  justify-content: space-around;
   align-items: center;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -421,15 +421,15 @@
 .bottom-tabs.floating-nav .tab-btn {
   flex-direction: column;
   gap: 2px;
-  font-size: 11px;
+  font-size: 10px;
   height: 60px;
   justify-content: center;
   border: none;
   border-top: none;
   border-radius: 12px;
-  min-width: 56px;
+  min-width: 50px;
   flex-shrink: 0;
-  padding: 6px 4px;
+  padding: 6px 2px;
 }
 
 .tab-btn:hover {
@@ -449,8 +449,8 @@
 }
 
 .bottom-tabs.floating-nav .tab-btn svg {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   margin-bottom: 2px;
 }
 
