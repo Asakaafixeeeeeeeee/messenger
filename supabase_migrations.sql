@@ -63,7 +63,7 @@ CREATE TABLE public.message_status (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   message_id UUID NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  status VARCHAR(20) DEFAULT 'sent' CHECK (status IN ('sent', 'delivered', 'read')),
+  "status" VARCHAR(20) DEFAULT 'sent' CHECK ("status" IN ('sent', 'delivered', 'read')),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   UNIQUE(message_id, user_id)
 );
