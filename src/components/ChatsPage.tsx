@@ -44,6 +44,25 @@ export default function ChatsPage() {
   const { user, logout } = useAuthStore();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [currentView, setCurrentView] = useState<ViewState>('chats-list');
+
+  // Safety check: if user is not loaded, show loading screen
+  if (!user?.id) {
+    return (
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100vh',
+        width: '100%',
+        backgroundColor: '#ffffff',
+        color: '#000000',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '16px',
+      }}>
+        <div>Loading your profile...</div>
+      </div>
+    );
+  }
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -1087,5 +1106,20 @@ export default function ChatsPage() {
     );
   }
 
-  return null;
+  // Fallback: should not reach here, but show loading just in case
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      height: '100vh',
+      width: '100%',
+      backgroundColor: '#ffffff',
+      color: '#000000',
+      fontFamily: 'system-ui, sans-serif',
+      fontSize: '16px',
+    }}>
+      <div>Loading...</div>
+    </div>
+  );
 }
