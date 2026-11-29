@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, ArrowLeft, Send, Search, MoreVertical, Paperclip, Mic, Edit2, LogOut, Settings, X, Loader, Clock, CheckCheck, MessageCircle, Bell } from 'lucide-react';
+import { Plus, ArrowLeft, Send, Search, MoreVertical, Paperclip, Mic, Edit2, LogOut, X, Loader, Clock, CheckCheck, MessageCircle, Bell, MessageSquare, TrendingUp, Zap, Cog, Phone } from 'lucide-react';
 import { supabase } from '../config/supabase';
 import { useAuthStore } from '../stores/authStore';
 import './ChatsPage.css';
@@ -520,7 +520,7 @@ export default function ChatsPage() {
   // ============ CHATS LIST VIEW ============
   if (currentView === 'chats-list') {
     return (
-      <div className="chats-container">
+      <div className="chats-container safe-area">
         <div className="chats-header">
           <div className="header-top">
             <h1 className="chats-title">Chats</h1>
@@ -634,20 +634,31 @@ export default function ChatsPage() {
           )}
         </div>
 
-        <div className="bottom-tabs">
+        <div className="bottom-tabs floating-nav">
           <button
             className="tab-btn active"
             onClick={() => setCurrentView('chats-list')}
             title="Chats"
           >
-            <MessageCircle size={24} />
+            <MessageSquare size={24} />
+            <span>Chats</span>
             {totalUnreadCount > 0 && <span className="tab-badge">{totalUnreadCount}</span>}
           </button>
           <button className="tab-btn" onClick={() => setCurrentView('updates')} title="Updates">
-            <Bell size={24} />
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="tab-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="tab-btn" title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
           </button>
           <button className="tab-btn" onClick={() => setCurrentView('settings')} title="Settings">
-            <Settings size={24} />
+            <Cog size={24} />
+            <span>Settings</span>
           </button>
         </div>
       </div>
@@ -657,7 +668,7 @@ export default function ChatsPage() {
   // ============ CHAT DETAIL VIEW ============
   if (currentView === 'chat-detail' && selectedConversation) {
     return (
-      <div className="chat-detail-container">
+      <div className="chat-detail-container safe-area">
         <div className="chat-header">
           <div className="chat-header-left">
             {isMobile && (
@@ -801,6 +812,30 @@ export default function ChatsPage() {
             </div>
           </div>
         )}
+
+        <div className="bottom-tabs floating-nav">
+          <button className="tab-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+            {totalUnreadCount > 0 && <span className="tab-badge">{totalUnreadCount}</span>}
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="tab-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="tab-btn" title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -808,7 +843,7 @@ export default function ChatsPage() {
   // ============ SETTINGS VIEW ============
   if (currentView === 'settings') {
     return (
-      <div className="settings-container">
+      <div className="settings-container safe-area">
         <div className="settings-header">
           <h1>Settings</h1>
         </div>
@@ -960,15 +995,27 @@ export default function ChatsPage() {
           accept="image/*"
         />
 
-        <div className="bottom-tabs">
-          <button className="tab-btn" onClick={() => setCurrentView('chats-list')}>
-            <MessageCircle size={24} />
+        <div className="bottom-tabs floating-nav">
+          <button className="tab-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+            {totalUnreadCount > 0 && <span className="tab-badge">{totalUnreadCount}</span>}
           </button>
-          <button className="tab-btn" onClick={() => setCurrentView('updates')}>
-            <Bell size={24} />
+          <button className="tab-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
           </button>
-          <button className="tab-btn active" onClick={() => setCurrentView('settings')}>
-            <Settings size={24} />
+          <button className="tab-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="tab-btn" title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="tab-btn active" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
           </button>
         </div>
       </div>
@@ -978,7 +1025,7 @@ export default function ChatsPage() {
   // ============ UPDATES VIEW ============
   if (currentView === 'updates') {
     return (
-      <div className="updates-container">
+      <div className="updates-container safe-area">
         <div className="updates-header">
           <h1>Updates</h1>
           <button className="new-status-btn" title="Create status" onClick={() => {}}>
@@ -1013,15 +1060,27 @@ export default function ChatsPage() {
           </div>
         </div>
 
-        <div className="bottom-tabs">
-          <button className="tab-btn" onClick={() => setCurrentView('chats-list')}>
-            <MessageCircle size={24} />
+        <div className="bottom-tabs floating-nav">
+          <button className="tab-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+            {totalUnreadCount > 0 && <span className="tab-badge">{totalUnreadCount}</span>}
           </button>
-          <button className="tab-btn active" onClick={() => setCurrentView('updates')}>
-            <Bell size={24} />
+          <button className="tab-btn active" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
           </button>
-          <button className="tab-btn" onClick={() => setCurrentView('settings')}>
-            <Settings size={24} />
+          <button className="tab-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="tab-btn" title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
           </button>
         </div>
       </div>

@@ -1,4 +1,16 @@
 /* ========================================
+   SAFE AREA SUPPORT FOR iPhone
+   ======================================== */
+.safe-area {
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(100px, calc(env(safe-area-inset-bottom) + 90px));
+}
+
+.safe-area .mobile-header {
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+
+/* ========================================
    MOBILE LAYOUT - ALL VIEWS
    ======================================== */
 
@@ -596,6 +608,7 @@
   width: 100%;
   text-align: left;
   transition: background-color 0.2s;
+  gap: 12px;
 }
 
 .settings-item:last-child {
@@ -605,6 +618,62 @@
 .settings-item:active,
 .settings-item:hover {
   background-color: var(--bg-secondary);
+}
+
+.settings-item-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-icon {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.settings-emoji {
+  font-size: 18px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.toggle-switch {
+  appearance: none;
+  width: 44px;
+  height: 28px;
+  background-color: #ccc;
+  border-radius: 14px;
+  outline: none;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.toggle-switch:checked {
+  background-color: var(--primary);
+}
+
+.toggle-switch::before {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: white;
+  top: 2px;
+  left: 2px;
+  transition: left 0.3s;
+}
+
+.toggle-switch:checked::before {
+  left: 18px;
 }
 
 .settings-item.logout {
@@ -628,6 +697,33 @@
   background-color: var(--bg-secondary);
   border-top: 1px solid var(--border);
   gap: 0;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+.bottom-nav.floating-nav {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  height: 70px;
+  width: calc(100% - 24px);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 20px;
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  gap: 0;
+  padding: 0 8px;
+  z-index: 999;
+}
+
+.bottom-nav.floating-nav .nav-btn {
+  position: relative;
 }
 
 .nav-btn {
@@ -648,6 +744,8 @@
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
+  position: relative;
+  border-radius: 12px;
 }
 
 .nav-btn:active,
@@ -658,6 +756,50 @@
 .nav-btn.active {
   color: var(--primary);
   border-top: 3px solid var(--primary);
+}
+
+.bottom-nav.floating-nav .nav-btn {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  height: 60px;
+  justify-content: center;
+  border: none;
+  border-top: none;
+}
+
+.bottom-nav.floating-nav .nav-btn.active {
+  color: var(--primary);
+  background: rgba(20, 184, 166, 0.1);
+  border-radius: 12px;
+  border-top: none;
+}
+
+.bottom-nav.floating-nav .nav-btn svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 2px;
+}
+
+.bottom-nav.floating-nav .nav-btn span:first-of-type {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.unread-indicator {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background-color: #ef4444;
+  color: white;
+  border-radius: 10px;
+  font-size: 9px;
+  padding: 2px 4px;
+  font-weight: 600;
+  min-width: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ========================================

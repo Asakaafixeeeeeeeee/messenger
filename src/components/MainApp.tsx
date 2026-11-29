@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play } from 'lucide-react';
+import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play, MessageSquare, TrendingUp, Zap, Cog } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import './MainApp.css';
 
@@ -197,7 +197,7 @@ export default function MainApp() {
   // ============ MOBILE: Chats List View ============
   if (isMobile && currentView === 'chats-list') {
     return (
-      <div className="mobile-chats-container">
+      <div className="mobile-chats-container safe-area">
         <div className="mobile-header">
           <h1>Chats</h1>
           <button className="new-chat-btn" onClick={() => setModal('new-chat')}>
@@ -254,13 +254,28 @@ export default function MainApp() {
           )}
         </div>
 
-        <div className="bottom-nav">
-          <button className="nav-btn active">Chats</button>
-          <button className="nav-btn" onClick={() => setCurrentView('updates')}>
-            Updates
+        <div className="bottom-nav floating-nav">
+          <button className="nav-btn active" title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+            <span className="unread-indicator">2</span>
           </button>
-          <button className="nav-btn" onClick={() => setCurrentView('settings')}>
-            Settings
+          <button className="nav-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="nav-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="nav-btn" title="Calls">
+            <Play size={24} />
+            <span>Calls</span>
+            <span className="unread-indicator">1</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
           </button>
         </div>
 
@@ -369,7 +384,7 @@ export default function MainApp() {
   // ============ MOBILE: Chat Detail View ============
   if (isMobile && currentView === 'chat-detail' && selectedConversation) {
     return (
-      <div className="mobile-chat-detail-container">
+      <div className="mobile-chat-detail-container safe-area">
         <div className="chat-header">
           <button className="back-btn" onClick={handleBackFromChat}>
             <ArrowLeft size={24} />
@@ -470,15 +485,26 @@ export default function MainApp() {
           )}
         </div>
 
-        <div className="bottom-nav">
-          <button className="nav-btn active" onClick={() => setCurrentView('chats-list')}>
-            Chats
+        <div className="bottom-nav floating-nav">
+          <button className="nav-btn active" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
           </button>
-          <button className="nav-btn" onClick={() => setCurrentView('updates')}>
-            Updates
+          <button className="nav-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
           </button>
-          <button className="nav-btn" onClick={() => setCurrentView('settings')}>
-            Settings
+          <button className="nav-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="nav-btn" title="Calls">
+            <Play size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
           </button>
         </div>
       </div>
@@ -488,7 +514,7 @@ export default function MainApp() {
   // ============ MOBILE: Updates (Status) View ============
   if (isMobile && currentView === 'updates') {
     return (
-      <div className="mobile-updates-container">
+      <div className="mobile-updates-container safe-area">
         <div className="mobile-header">
           <h1>Updates</h1>
         </div>
@@ -538,13 +564,26 @@ export default function MainApp() {
           </div>
         </div>
 
-        <div className="bottom-nav">
-          <button className="nav-btn" onClick={() => setCurrentView('chats-list')}>
-            Chats
+        <div className="bottom-nav floating-nav">
+          <button className="nav-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
           </button>
-          <button className="nav-btn active">Updates</button>
-          <button className="nav-btn" onClick={() => setCurrentView('settings')}>
-            Settings
+          <button className="nav-btn active" title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="nav-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="nav-btn" title="Calls">
+            <Play size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
           </button>
         </div>
 
@@ -587,7 +626,7 @@ export default function MainApp() {
   // ============ MOBILE: Settings View ============
   if (isMobile && currentView === 'settings') {
     return (
-      <div className="mobile-settings-container">
+      <div className="mobile-settings-container safe-area">
         <div className="mobile-header">
           <h1>Settings</h1>
         </div>
@@ -610,17 +649,44 @@ export default function MainApp() {
 
         <div className="settings-sections">
           <div className="settings-section">
+            <h3>Chats</h3>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <MessageSquare size={18} className="settings-icon" />
+                <span>Starred Messages</span>
+              </div>
+              <span className="arrow">›</span>
+            </button>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <Clock size={18} className="settings-icon" />
+                <span>Chat History</span>
+              </div>
+              <span className="arrow">›</span>
+            </button>
+          </div>
+
+          <div className="settings-section">
             <h3>Account</h3>
             <button className="settings-item" onClick={() => setModal('edit-profile')}>
-              <span>Edit Profile</span>
+              <div className="settings-item-left">
+                <span className="settings-emoji">👤</span>
+                <span>Edit Profile</span>
+              </div>
               <span className="arrow">›</span>
             </button>
             <button className="settings-item">
-              <span>Change Password</span>
+              <div className="settings-item-left">
+                <span className="settings-emoji">🔐</span>
+                <span>Change Password</span>
+              </div>
               <span className="arrow">›</span>
             </button>
             <button className="settings-item">
-              <span>Copy Username</span>
+              <div className="settings-item-left">
+                <span className="settings-emoji">👥</span>
+                <span>Copy Username</span>
+              </div>
               <span className="arrow">›</span>
             </button>
           </div>
@@ -628,11 +694,71 @@ export default function MainApp() {
           <div className="settings-section">
             <h3>Privacy & Safety</h3>
             <button className="settings-item">
-              <span>Blocked Accounts</span>
+              <div className="settings-item-left">
+                <span className="settings-emoji">🚫</span>
+                <span>Blocked Accounts</span>
+              </div>
               <span className="arrow">›</span>
             </button>
             <button className="settings-item">
-              <span>Notifications</span>
+              <div className="settings-item-left">
+                <span className="settings-emoji">🔒</span>
+                <span>Privacy Settings</span>
+              </div>
+              <span className="arrow">›</span>
+            </button>
+          </div>
+
+          <div className="settings-section">
+            <h3>Appearance</h3>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <span className="settings-emoji">🌙</span>
+                <span>Dark Mode</span>
+              </div>
+              <input type="checkbox" className="toggle-switch" />
+            </button>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <span className="settings-emoji">🎨</span>
+                <span>Chat Backgrounds</span>
+              </div>
+              <span className="arrow">›</span>
+            </button>
+          </div>
+
+          <div className="settings-section">
+            <h3>Notifications</h3>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <span className="settings-emoji">📢</span>
+                <span>Show Notifications</span>
+              </div>
+              <input type="checkbox" className="toggle-switch" defaultChecked />
+            </button>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <span className="settings-emoji">🔊</span>
+                <span>Sound</span>
+              </div>
+              <input type="checkbox" className="toggle-switch" defaultChecked />
+            </button>
+          </div>
+
+          <div className="settings-section">
+            <h3>Storage & Data</h3>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <span className="settings-emoji">💾</span>
+                <span>Storage Usage</span>
+              </div>
+              <span className="arrow">›</span>
+            </button>
+            <button className="settings-item">
+              <div className="settings-item-left">
+                <span className="settings-emoji">🗑️</span>
+                <span>Clear Cache</span>
+              </div>
               <span className="arrow">›</span>
             </button>
           </div>
@@ -644,14 +770,27 @@ export default function MainApp() {
           </div>
         </div>
 
-        <div className="bottom-nav">
-          <button className="nav-btn" onClick={() => setCurrentView('chats-list')}>
-            Chats
+        <div className="bottom-nav floating-nav">
+          <button className="nav-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
           </button>
-          <button className="nav-btn" onClick={() => setCurrentView('updates')}>
-            Updates
+          <button className="nav-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
           </button>
-          <button className="nav-btn active">Settings</button>
+          <button className="nav-btn" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="nav-btn" title="Calls">
+            <Play size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="nav-btn active" title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
+          </button>
         </div>
       </div>
     );

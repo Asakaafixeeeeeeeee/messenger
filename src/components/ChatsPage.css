@@ -1,3 +1,19 @@
+/* ============ SAFE AREA SUPPORT FOR iPhone ============ */
+.chats-container.safe-area,
+.chat-detail-container.safe-area,
+.settings-container.safe-area,
+.updates-container.safe-area {
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(100px, calc(env(safe-area-inset-bottom) + 90px));
+}
+
+.chats-container.safe-area .chats-header,
+.chat-detail-container.safe-area .chat-header,
+.settings-container.safe-area .settings-header,
+.updates-container.safe-area .updates-header {
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+
 /* ============ CHATS CONTAINER ============ */
 .chats-container {
   display: flex;
@@ -351,17 +367,40 @@
   border-top: 1px solid var(--border-color, #e0e0e0);
   background: var(--bg-secondary, #fff);
   padding: 8px 0;
-  position: sticky;
+  position: fixed;
   bottom: 0;
-  z-index: 10;
+  left: 0;
+  right: 0;
+  z-index: 999;
+  width: 100%;
+  height: 60px;
+}
+
+.bottom-tabs.floating-nav {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  width: calc(100% - 24px);
+  height: 70px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  border-top: 1px solid rgba(20, 184, 166, 0.2);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  padding: 0 8px;
 }
 
 .tab-btn {
   flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px 8px;
+  gap: 2px;
+  padding: 8px;
   background: none;
   border: none;
   cursor: pointer;
@@ -369,6 +408,20 @@
   position: relative;
   transition: color 0.2s;
   border-top: 2px solid transparent;
+  font-size: 11px;
+  font-weight: 500;
+  height: 60px;
+}
+
+.bottom-tabs.floating-nav .tab-btn {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  height: 60px;
+  justify-content: center;
+  border: none;
+  border-top: none;
+  border-radius: 12px;
 }
 
 .tab-btn:hover {
@@ -378,6 +431,25 @@
 .tab-btn.active {
   color: var(--accent-color, #00bcd4);
   border-top-color: var(--accent-color, #00bcd4);
+}
+
+.bottom-tabs.floating-nav .tab-btn.active {
+  color: var(--accent-color, #00bcd4);
+  background: rgba(20, 184, 166, 0.1);
+  border-top: none;
+  border-radius: 12px;
+}
+
+.bottom-tabs.floating-nav .tab-btn svg {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 2px;
+}
+
+.bottom-tabs.floating-nav .tab-btn span {
+  font-size: 11px;
+  font-weight: 500;
+  display: block;
 }
 
 .tab-badge {
