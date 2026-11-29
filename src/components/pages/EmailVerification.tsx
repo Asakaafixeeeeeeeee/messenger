@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Check, AlertCircle, Mail } from 'lucide-react';
+import { supabase } from '../../config/supabase';
 import TestModePanel from './TestModePanel';
 import './Auth.css';
 
@@ -22,18 +23,42 @@ export default function EmailVerification({
   const [verificationCode, setVerificationCode] = useState('');
   const [showCodeInput, setShowCodeInput] = useState(false);
   const [testModeVisible, setTestModeVisible] = useState(false);
+  const [resendCountdown, setResendCountdown] = useState(0);
+  const [resendAvailable, setResendAvailable] = useState(true);
   
   // Test mode: generate a 6-digit code for display
   const testCode = '123456';
   const isTestMode = import.meta.env.MODE === 'development' || import.meta.env.VITE_TEST_MODE === 'true';
 
+  // Handle resend countdown
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | null = null;
+    
+    if (resendCountdown > 0) {
+      interval = setInterval(() => {
+        setResendCountdown((prev) => prev - 1);
+      }, 1000);
+    } else if (resendCountdown === 0 && !resendAvailable) {
+      setResendAvailable(true);
+    }
+
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [resendCountdown, resendAvailable]);
+
   const handleResendEmail = async () => {
     setLoading(true);
     setError(null);
+    setResendAvailable(false);
+    setResendCountdown(60);
+    
     try {
       await onResendEmail();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to resend email');
+      setResendAvailable(true);
+      setResendCountdown(0);
     } finally {
       setLoading(false);
     }
@@ -45,16 +70,36 @@ export default function EmailVerification({
       return;
     }
     
+    if (verificationCode.length !== 6) {
+      setError('Verification code must be 6 digits');
+      return;
+    }
+    
     setLoading(true);
     setError(null);
     try {
-      // Simulate verification - in production, this would call Supabase
-      if (verificationCode === '123456') {
-        setVerified(true);
-        setTimeout(() => onVerified(), 1500);
-      } else {
-        setError('Invalid verification code');
+      // Verify the code using Supabase
+      const { error: verifyError } = await supabase.auth.verifyOtp({
+        email,
+        token: verificationCode,
+        type: 'email',
+      });
+
+      if (verifyError) {
+        if (verifyError.message.includes('expired')) {
+          setError('Verification code has expired. Please request a new one.');
+        } else if (verifyError.message.includes('invalid')) {
+          setError('Invalid verification code. Please check and try again.');
+        } else {
+          setError(verifyError.message || 'Verification failed');
+        }
+        return;
       }
+
+      setVerified(true);
+      setTimeout(() => onVerified(), 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification failed');
     } finally {
       setLoading(false);
     }
@@ -99,7 +144,7 @@ export default function EmailVerification({
         <div className="verification-content">
           <p className="verification-email">{email}</p>
           <p className="verification-description">
-            We sent a verification code to this email address. Enter it below to verify your account.
+            We sent a 6-digit verification code to this email address. Enter it below to verify your account.
           </p>
 
           {error && (
@@ -115,11 +160,15 @@ export default function EmailVerification({
                 type="text"
                 placeholder="000000"
                 value={verificationCode}
-                onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, '').slice(0, 6);
+                  setVerificationCode(value);
+                }}
                 maxLength={6}
                 disabled={loading}
                 className="auth-input code-input"
                 autoFocus
+                inputMode="numeric"
               />
               <button
                 onClick={handleVerifyCode}
@@ -141,10 +190,10 @@ export default function EmailVerification({
               <div className="verification-links">
                 <button
                   onClick={handleResendEmail}
-                  disabled={loading}
+                  disabled={loading || !resendAvailable}
                   className="verification-link"
                 >
-                  Resend email
+                  {resendAvailable ? 'Resend code' : `Resend in ${resendCountdown}s`}
                 </button>
                 <span className="separator">•</span>
                 <button

@@ -83,8 +83,26 @@ export default function Onboarding() {
     if (!onboardingData.email) {
       throw new Error('Email not found');
     }
-    // Supabase handles resending verification emails
-    // This is a placeholder for the actual implementation
+    
+    try {
+      // Resend OTP via Supabase - trigger signup again which resends the email
+      const { error } = await supabase.auth.signUp({
+        email: onboardingData.email,
+        password: onboardingData.password,
+        options: {
+          data: {
+            display_name: onboardingData.displayName,
+          },
+        },
+      });
+
+      if (error && !error.message.includes('already registered')) {
+        throw error;
+      }
+      // Success - email was resent
+    } catch (err) {
+      throw new Error(err instanceof Error ? err.message : 'Failed to resend email');
+    }
   };
 
   const handleCorrectEmail = () => {
