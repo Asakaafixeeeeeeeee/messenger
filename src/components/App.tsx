@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { APP_CONFIG } from '../config/app';
 import { useAuthStore } from '../stores/authStore';
 import Onboarding from './pages/Onboarding';
-import MainAppRefactored from './MainAppRefactored';
+import ChatsPage from './ChatsPage';
 import type { User } from '../types/user';
 
 export default function App() {
@@ -109,12 +109,12 @@ export default function App() {
   }
 
   if (user && currentStep === 'complete') {
-    return <MainAppRefactored />;
+    return <ChatsPage />;
   }
 
   // If running in demo mode (no Supabase), show the main app directly
   if (!supabaseConfigured && currentStep === 'complete') {
-    return <MainAppRefactored />;
+    return <ChatsPage />;
   }
 
   return <Onboarding />;
