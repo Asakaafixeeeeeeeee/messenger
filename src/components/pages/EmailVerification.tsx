@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, AlertCircle, Mail } from 'lucide-react';
+import TestModePanel from './TestModePanel';
 import './Auth.css';
 
 interface EmailVerificationProps {
@@ -20,6 +21,11 @@ export default function EmailVerification({
   const [verified, setVerified] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   const [showCodeInput, setShowCodeInput] = useState(false);
+  const [testModeVisible, setTestModeVisible] = useState(false);
+  
+  // Test mode: generate a 6-digit code for display
+  const testCode = '123456';
+  const isTestMode = process.env.NODE_ENV === 'development' || process.env.VITE_TEST_MODE === 'true';
 
   const handleResendEmail = async () => {
     setLoading(true);
@@ -66,9 +72,20 @@ export default function EmailVerification({
           <h1 className="auth-title">Email verified!</h1>
           <p className="auth-description">Setting up your profile...</p>
         </div>
+        {isTestMode && (
+          <TestModePanel
+            isVisible={testModeVisible}
+            onToggle={() => setTestModeVisible(!testModeVisible)}
+          />
+        )}
       </div>
     );
   }
+
+  const handleTestSkipVerification = () => {
+    setVerified(true);
+    setTimeout(() => onVerified(), 1500);
+  };
 
   return (
     <div className="auth-container">
@@ -142,6 +159,16 @@ export default function EmailVerification({
           )}
         </div>
       </div>
+
+      {isTestMode && (
+        <TestModePanel
+          verificationCode={testCode}
+          email={email}
+          onVerifyEmail={handleTestSkipVerification}
+          isVisible={testModeVisible}
+          onToggle={() => setTestModeVisible(!testModeVisible)}
+        />
+      )}
     </div>
   );
 }
