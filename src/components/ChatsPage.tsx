@@ -4,7 +4,7 @@ import { supabase } from '../config/supabase';
 import { useAuthStore } from '../stores/authStore';
 import './ChatsPage.css';
 
-type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings';
+type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'tools' | 'calls';
 
 interface User {
   id: string;
@@ -667,11 +667,11 @@ export default function ChatsPage() {
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="tab-btn" title="Tools">
+          <button className="tab-btn" onClick={() => setCurrentView('tools')} title="Tools">
             <Zap size={24} />
             <span>Tools</span>
           </button>
-          <button className="tab-btn" title="Calls">
+          <button className="tab-btn" onClick={() => setCurrentView('calls')} title="Calls">
             <Phone size={24} />
             <span>Calls</span>
           </button>
@@ -842,11 +842,11 @@ export default function ChatsPage() {
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="tab-btn" title="Tools">
+          <button className="tab-btn" onClick={() => setCurrentView('tools')} title="Tools">
             <Zap size={24} />
             <span>Tools</span>
           </button>
-          <button className="tab-btn" title="Calls">
+          <button className="tab-btn" onClick={() => setCurrentView('calls')} title="Calls">
             <Phone size={24} />
             <span>Calls</span>
           </button>
@@ -1024,11 +1024,11 @@ export default function ChatsPage() {
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="tab-btn" title="Tools">
+          <button className="tab-btn" onClick={() => setCurrentView('tools')} title="Tools">
             <Zap size={24} />
             <span>Tools</span>
           </button>
-          <button className="tab-btn" title="Calls">
+          <button className="tab-btn" onClick={() => setCurrentView('calls')} title="Calls">
             <Phone size={24} />
             <span>Calls</span>
           </button>
@@ -1089,11 +1089,119 @@ export default function ChatsPage() {
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="tab-btn" title="Tools">
+          <button className="tab-btn" onClick={() => setCurrentView('tools')} title="Tools">
             <Zap size={24} />
             <span>Tools</span>
           </button>
-          <button className="tab-btn" title="Calls">
+          <button className="tab-btn" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============ TOOLS VIEW ============
+  if (currentView === 'tools') {
+    return (
+      <div className="tools-container safe-area">
+        <div className="tools-header">
+          <h1>Tools</h1>
+        </div>
+
+        <div className="tools-content">
+          <div className="tools-section">
+            <h2>Group & Channel Management</h2>
+            <button className="tool-btn" onClick={() => {}}>
+              <Plus size={20} />
+              <span>New Group</span>
+            </button>
+            <button className="tool-btn" onClick={() => {}}>
+              <Plus size={20} />
+              <span>New Channel</span>
+            </button>
+            <button className="tool-btn" onClick={() => {}}>
+              <Plus size={20} />
+              <span>New Community</span>
+            </button>
+          </div>
+
+          <div className="tools-section">
+            <h2>Quick Actions</h2>
+            <button className="tool-btn" onClick={() => setCurrentView('chats-list')}>
+              <MessageSquare size={20} />
+              <span>Find Users</span>
+            </button>
+            <button className="tool-btn" onClick={() => setCurrentView('updates')}>
+              <TrendingUp size={20} />
+              <span>View Status</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="bottom-tabs floating-nav">
+          <button className="tab-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+            {totalUnreadCount > 0 && <span className="tab-badge">{totalUnreadCount}</span>}
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="tab-btn active" title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============ CALLS VIEW ============
+  if (currentView === 'calls') {
+    return (
+      <div className="calls-container safe-area">
+        <div className="calls-header">
+          <h1>Calls</h1>
+        </div>
+
+        <div className="calls-content">
+          <div className="empty-state">
+            <Phone size={40} />
+            <p>No calls yet</p>
+            <p style={{ fontSize: '14px', color: '#999' }}>Video and audio calls coming soon</p>
+          </div>
+        </div>
+
+        <div className="bottom-tabs floating-nav">
+          <button className="tab-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+            {totalUnreadCount > 0 && <span className="tab-badge">{totalUnreadCount}</span>}
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="tab-btn" onClick={() => setCurrentView('tools')} title="Tools">
+            <Zap size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="tab-btn active" title="Calls">
             <Phone size={24} />
             <span>Calls</span>
           </button>
