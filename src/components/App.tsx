@@ -100,8 +100,11 @@ export default function App() {
         alignItems: 'center',
         justifyContent: 'center',
         height: '100vh',
-        backgroundColor: 'var(--bg-primary)',
-        color: 'var(--text-primary)',
+        width: '100%',
+        backgroundColor: '#ffffff',
+        color: '#000000',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: '16px',
       }}>
         <div>Loading...</div>
       </div>

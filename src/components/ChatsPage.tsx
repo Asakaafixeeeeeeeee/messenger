@@ -55,7 +55,24 @@ export default function ChatsPage() {
   const [error, setError] = useState<string | null>(null);
   const [totalUnreadCount, setTotalUnreadCount] = useState(0);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  
+  // New state for features
+  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [editProfileData, setEditProfileData] = useState({
+    display_name: user?.display_name || '',
+    avatar_url: user?.avatar_url || '',
+  });
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
+  
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioDataRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -301,6 +318,205 @@ export default function ChatsPage() {
     return null;
   };
 
+  // ============ ATTACHMENTS & FILE HANDLING ============
+  const handleAttachmentClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedConversation?.id || !user?.id) return;
+
+    try {
+      setIsSending(true);
+      
+      // For demo, just create a message with file reference
+      const fileName = file.name;
+      const fileSize = (file.size / 1024 / 1024).toFixed(2);
+      
+      const { error } = await supabase.from('messages').insert({
+        conversation_id: selectedConversation.id,
+        sender_id: user.id,
+        content: `📎 ${fileName} (${fileSize}MB)`,
+        status: 'sent',
+      });
+
+      if (error) throw error;
+      setMessageInput('');
+    } catch (err) {
+      console.error('Error sending file:', err);
+      setError('Failed to send file');
+    } finally {
+      setIsSending(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  // ============ VOICE NOTE HANDLING ============
+  const handleStartRecording = async () => {
+    try {
+      setIsRecording(true);
+      setRecordingTime(0);
+      audioDataRef.current = [];
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+
+      mediaRecorder.ondataavailable = (event) => {
+        audioDataRef.current.push(event.data);
+      };
+
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingTime((t) => t + 1);
+      }, 1000);
+
+      mediaRecorder.start();
+    } catch (error) {
+      console.error('Microphone error:', error);
+      setIsRecording(false);
+      setError('Microphone permission denied');
+    }
+  };
+
+  const handleStopRecording = async () => {
+    if (!mediaRecorderRef.current || !isRecording || !selectedConversation?.id || !user?.id) return;
+
+    mediaRecorderRef.current.onstop = async () => {
+      if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+
+      // Audio blob is created but stored in memory - in production, upload to storage
+      new Blob(audioDataRef.current, { type: 'audio/webm' });
+      
+      try {
+        setIsSending(true);
+        
+        // For demo, just create a message with voice note reference
+        const duration = recordingTime;
+        const { error } = await supabase.from('messages').insert({
+          conversation_id: selectedConversation.id,
+          sender_id: user.id,
+          content: `🎙️ Voice message (${duration}s)`,
+          status: 'sent',
+        });
+
+        if (error) throw error;
+      } catch (err) {
+        console.error('Error sending voice note:', err);
+        setError('Failed to send voice note');
+      } finally {
+        setIsSending(false);
+        setIsRecording(false);
+        setRecordingTime(0);
+        
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach(track => track.stop());
+        }
+      }
+    };
+
+    mediaRecorderRef.current.stop();
+  };
+
+  // ============ PROFILE EDITING ============
+  const handleEditProfile = async () => {
+    if (!user?.id) return;
+
+    try {
+      setIsLoading(true);
+
+      const { error } = await supabase
+        .from('users')
+        .update({
+          display_name: editProfileData.display_name,
+        })
+        .eq('id', user.id);
+
+      if (error) throw error;
+
+      // Update local auth store
+      useAuthStore.setState({
+        user: {
+          ...user,
+          display_name: editProfileData.display_name,
+        },
+      });
+
+      setShowEditProfile(false);
+      setError(null);
+    } catch (err) {
+      console.error('Error updating profile:', err);
+      setError('Failed to update profile');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAvatarSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user?.id) return;
+
+    try {
+      setIsLoading(true);
+
+      // For demo, just show it was processed
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result as string;
+        setEditProfileData(prev => ({ ...prev, avatar_url: dataUrl }));
+      };
+      reader.readAsDataURL(file);
+    } catch (err) {
+      console.error('Error processing avatar:', err);
+      setError('Failed to process avatar');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ============ DELETE ALL CHATS ============
+  const handleDeleteAllChats = async () => {
+    if (!user?.id) return;
+
+    try {
+      setIsLoading(true);
+
+      // Get all conversation IDs for this user
+      const { data: convs } = await supabase
+        .from('conversations')
+        .select('id')
+        .or(`initiator_id.eq.${user.id},recipient_id.eq.${user.id}`);
+
+      if (convs && convs.length > 0) {
+        const convIds = convs.map((c: any) => c.id);
+        
+        // Delete all messages first (due to foreign key)
+        await supabase
+          .from('messages')
+          .delete()
+          .in('conversation_id', convIds);
+
+        // Then delete conversations
+        await supabase
+          .from('conversations')
+          .delete()
+          .in('id', convIds);
+      }
+
+      setConversations([]);
+      setSelectedConversation(null);
+      setShowDeleteAllConfirm(false);
+      setError(null);
+    } catch (err) {
+      console.error('Error deleting all chats:', err);
+      setError('Failed to delete chats');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // ============ CHATS LIST VIEW ============
   if (currentView === 'chats-list') {
     return (
@@ -308,7 +524,7 @@ export default function ChatsPage() {
         <div className="chats-header">
           <div className="header-top">
             <h1 className="chats-title">Chats</h1>
-            <button className="new-chat-btn" onClick={() => setDeleteConfirm(null)} title="Start new chat">
+            <button className="new-chat-btn" onClick={() => setSearchQuery('')} title="Start new chat">
               <Plus size={24} />
             </button>
           </div>
@@ -374,7 +590,7 @@ export default function ChatsPage() {
             <div className="empty-state">
               <MessageCircle size={40} />
               <p>Your chats will appear here once you start chatting.</p>
-              <button className="start-chat-btn" onClick={() => setDeleteConfirm(null)}>
+              <button className="start-chat-btn" onClick={() => { /* Open search */ }}>
                 Start a chat
               </button>
             </div>
@@ -523,7 +739,7 @@ export default function ChatsPage() {
         </div>
 
         <div className="message-composer">
-          <button className="composer-btn" title="Attach file">
+          <button className="composer-btn" onClick={handleAttachmentClick} title="Attach file">
             <Paperclip size={20} />
           </button>
 
@@ -538,22 +754,36 @@ export default function ChatsPage() {
                 handleSendMessage();
               }
             }}
-            disabled={isSending}
+            disabled={isSending || isRecording}
           />
 
-          <button className="composer-btn" title="Voice message">
+          <button 
+            className={`composer-btn ${isRecording ? 'recording' : ''}`}
+            onClick={isRecording ? handleStopRecording : handleStartRecording}
+            title={isRecording ? 'Stop recording' : 'Voice message'}
+          >
             <Mic size={20} />
+            {isRecording && <span className="recording-indicator">{recordingTime}s</span>}
           </button>
 
           <button
             className="send-btn"
             onClick={handleSendMessage}
-            disabled={isSending || !messageInput.trim()}
+            disabled={isSending || !messageInput.trim() || isRecording}
             title="Send message"
           >
             {isSending ? <Loader size={20} className="spinning" /> : <Send size={20} />}
           </button>
         </div>
+
+        {/* Hidden file input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          onChange={handleFileSelected}
+          style={{ display: 'none' }}
+          accept="image/*,video/*,.pdf,.doc,.docx"
+        />
 
         {deleteConfirm && (
           <div className="delete-modal-overlay">
@@ -587,20 +817,22 @@ export default function ChatsPage() {
           <div className="settings-section">
             <h2>Profile</h2>
             <div className="profile-preview">
-              {user?.avatar_url ? (
+              {editProfileData.avatar_url ? (
+                <img src={editProfileData.avatar_url} alt={user?.username} className="profile-avatar" />
+              ) : user?.avatar_url ? (
                 <img src={user.avatar_url} alt={user.username} className="profile-avatar" />
               ) : (
                 <div className="profile-avatar-placeholder">
-                  {user?.username.charAt(0).toUpperCase()}
+                  {user?.username?.charAt(0).toUpperCase() || 'U'}
                 </div>
               )}
               <div className="profile-info">
-                <p className="profile-name">{user?.display_name}</p>
+                <p className="profile-name">{editProfileData.display_name || user?.display_name}</p>
                 <p className="profile-username">@{user?.username}</p>
               </div>
             </div>
 
-            <button className="settings-btn">
+            <button className="settings-btn" onClick={() => setShowEditProfile(true)}>
               <Edit2 size={18} /> Edit Profile
             </button>
           </div>
@@ -619,7 +851,7 @@ export default function ChatsPage() {
 
           <div className="settings-section danger-zone">
             <h2>Danger</h2>
-            <button className="settings-btn delete-all-btn">
+            <button className="settings-btn delete-all-btn" onClick={() => setShowDeleteAllConfirm(true)}>
               Delete all chats
             </button>
             <button className="settings-btn logout-btn" onClick={handleLogout}>
@@ -627,6 +859,106 @@ export default function ChatsPage() {
             </button>
           </div>
         </div>
+
+        {/* Edit Profile Modal */}
+        {showEditProfile && (
+          <div className="modal-overlay" onClick={() => setShowEditProfile(false)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>Edit Profile</h2>
+                <button className="modal-close" onClick={() => setShowEditProfile(false)}>
+                  <X size={24} />
+                </button>
+              </div>
+
+              <div className="modal-content">
+                <div className="avatar-section">
+                  <div className="avatar-preview">
+                    {editProfileData.avatar_url ? (
+                      <img src={editProfileData.avatar_url} alt="Avatar" />
+                    ) : (
+                      <div className="avatar-placeholder">
+                        {user?.username?.charAt(0).toUpperCase() || 'U'}
+                      </div>
+                    )}
+                  </div>
+                  <button 
+                    className="upload-avatar-btn"
+                    onClick={() => avatarInputRef.current?.click()}
+                  >
+                    Change Photo
+                  </button>
+                </div>
+
+                <div className="form-group">
+                  <label>Display Name</label>
+                  <input
+                    type="text"
+                    value={editProfileData.display_name}
+                    onChange={(e) => setEditProfileData(prev => ({
+                      ...prev,
+                      display_name: e.target.value
+                    }))}
+                    placeholder="Your display name"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Username</label>
+                  <input
+                    type="text"
+                    value={user?.username || ''}
+                    disabled
+                    placeholder="Username cannot be changed"
+                  />
+                </div>
+
+                <div className="form-actions">
+                  <button 
+                    className="btn-cancel"
+                    onClick={() => setShowEditProfile(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn-save"
+                    onClick={handleEditProfile}
+                    disabled={isLoading}
+                  >
+                    {isLoading ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete All Chats Confirmation */}
+        {showDeleteAllConfirm && (
+          <div className="delete-modal-overlay">
+            <div className="delete-modal">
+              <h3>Delete all chats?</h3>
+              <p>This action cannot be undone. All conversations will be permanently deleted.</p>
+              <div className="delete-modal-actions">
+                <button className="btn-cancel" onClick={() => setShowDeleteAllConfirm(false)}>
+                  Cancel
+                </button>
+                <button className="btn-delete" onClick={handleDeleteAllChats}>
+                  Delete All
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Hidden avatar input */}
+        <input
+          ref={avatarInputRef}
+          type="file"
+          onChange={handleAvatarSelected}
+          style={{ display: 'none' }}
+          accept="image/*"
+        />
 
         <div className="bottom-tabs">
           <button className="tab-btn" onClick={() => setCurrentView('chats-list')}>
@@ -649,11 +981,36 @@ export default function ChatsPage() {
       <div className="updates-container">
         <div className="updates-header">
           <h1>Updates</h1>
+          <button className="new-status-btn" title="Create status" onClick={() => {}}>
+            <Plus size={24} />
+          </button>
         </div>
 
-        <div className="empty-state">
-          <Bell size={40} />
-          <p>No updates yet</p>
+        <div className="updates-content">
+          <div className="my-status-section">
+            <h2>My Status</h2>
+            <div className="status-preview">
+              {user?.avatar_url ? (
+                <img src={user.avatar_url} alt={user?.display_name} />
+              ) : (
+                <div className="status-avatar-placeholder">
+                  {user?.username?.charAt(0).toUpperCase() || 'U'}
+                </div>
+              )}
+              <div className="status-info">
+                <p className="status-name">{user?.display_name || user?.username}</p>
+                <p className="status-time">Tap to add a status</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="recent-updates-section">
+            <h2>Recent Updates</h2>
+            <div className="empty-state-inline">
+              <Bell size={32} />
+              <p>No updates from your contacts yet</p>
+            </div>
+          </div>
         </div>
 
         <div className="bottom-tabs">
