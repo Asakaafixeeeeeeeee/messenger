@@ -17,6 +17,8 @@ services:
         sync: false
       - key: VITE_RENDER_URL
         value: https://messenger-jszs.onrender.com
+      - key: RESEND_API_KEY
+        sync: false
     
     autoDeploy: true
     
