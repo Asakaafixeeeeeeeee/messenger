@@ -25,7 +25,7 @@ export default function EmailVerification({
   
   // Test mode: generate a 6-digit code for display
   const testCode = '123456';
-  const isTestMode = process.env.NODE_ENV === 'development' || process.env.VITE_TEST_MODE === 'true';
+  const isTestMode = import.meta.env.MODE === 'development' || import.meta.env.VITE_TEST_MODE === 'true';
 
   const handleResendEmail = async () => {
     setLoading(true);
