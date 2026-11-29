@@ -32,9 +32,9 @@ export default function SignUp({ onNavigateToSignIn }: SignUpProps) {
       if (!validateEmail(email)) {
         throw new Error('Invalid email address');
       }
-      const passwordCheck = validatePassword(password);
-      if (!passwordCheck.valid) {
-        throw new Error(passwordCheck.message);
+      const passwordValid = validatePassword(password);
+      if (!passwordValid) {
+        throw new Error('Password must be at least 6 characters');
       }
 
       // Check username availability

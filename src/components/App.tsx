@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
 import { APP_CONFIG } from '../config/app';
 import { useAuthStore } from '../stores/authStore';
-import SignIn from './pages/SignIn';
-import SignUp from './pages/SignUp';
+import Onboarding from './pages/Onboarding';
 import MainApp from './MainApp';
 import type { User } from '../types/user';
 
-type Page = 'signin' | 'signup' | 'app' | 'forgot-password' | 'reset-password';
-
 export default function App() {
-  const { user, setUser, setLoading } = useAuthStore();
-  const [page, setPage] = useState<Page>('signin');
+  const { user, currentStep, setUser, setLoading, setStep } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const supabaseConfigured = APP_CONFIG.SUPABASE_URL && APP_CONFIG.SUPABASE_ANON_KEY;
 
@@ -21,7 +17,7 @@ export default function App() {
         // If Supabase is not configured, skip auth and go to app in demo mode
         if (!supabaseConfigured) {
           console.log('Supabase not configured. Running in demo mode.');
-          setPage('app');
+          setStep('complete');
           setLoading(false);
           setMounted(true);
           return;
@@ -39,7 +35,7 @@ export default function App() {
           
           if (userData) {
             setUser(userData as User);
-            setPage('app');
+            setStep('complete');
           }
         }
         
@@ -55,11 +51,11 @@ export default function App() {
               
               if (userData) {
                 setUser(userData as User);
-                setPage('app');
+                setStep('complete');
               }
             } else {
               setUser(null);
-              setPage('signin');
+              setStep('welcome');
             }
           }
         );
@@ -85,7 +81,7 @@ export default function App() {
       setLoading(false);
       setMounted(true);
     }
-  }, [setUser, setLoading, supabaseConfigured]);
+  }, [setUser, setLoading, setStep, supabaseConfigured]);
 
   if (!mounted) {
     return (
@@ -102,23 +98,14 @@ export default function App() {
     );
   }
 
-  if (user && page === 'app') {
+  if (user && currentStep === 'complete') {
     return <MainApp />;
   }
 
   // If running in demo mode (no Supabase), show the main app directly
-  if (!supabaseConfigured && page === 'app') {
+  if (!supabaseConfigured && currentStep === 'complete') {
     return <MainApp />;
   }
 
-  return (
-    <>
-      {page === 'signin' && (
-        <SignIn onNavigateToSignUp={() => setPage('signup')} />
-      )}
-      {page === 'signup' && (
-        <SignUp onNavigateToSignIn={() => setPage('signin')} />
-      )}
-    </>
-  );
+  return <Onboarding />;
 }
