@@ -1,29 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import {
-  Plus,
-  ArrowLeft,
-  Send,
-  Search,
-  MoreVertical,
-  Paperclip,
-  Mic,
-  Edit2,
-  LogOut,
-  Settings,
-  X,
-  Loader,
-  Clock,
-  CheckCheck,
-  MessageCircle,
-  Bell,
-  Users,
-} from 'lucide-react';
+import { Plus, ArrowLeft, Send, Search, MoreVertical, Paperclip, Mic, Edit2, LogOut, Settings, X, Loader, Clock, CheckCheck, MessageCircle, Bell } from 'lucide-react';
 import { supabase } from '../config/supabase';
 import { useAuthStore } from '../stores/authStore';
 import './ChatsPage.css';
 
 type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings';
-type ModalState = null | 'new-chat' | 'new-group' | 'edit-profile' | 'delete-chat';
 
 interface User {
   id: string;
@@ -40,9 +21,6 @@ interface Message {
   sender?: User;
   created_at: string;
   status: 'sending' | 'sent' | 'delivered' | 'read';
-  attachment_url?: string;
-  attachment_type?: string;
-  attachment_name?: string;
 }
 
 interface Conversation {
@@ -51,7 +29,6 @@ interface Conversation {
   name?: string;
   photo_url?: string;
   last_message?: string;
-  last_message_time?: string;
   unread_count: number;
   is_muted: boolean;
   is_archived: boolean;
@@ -71,16 +48,15 @@ export default function ChatsPage() {
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messageInput, setMessageInput] = useState('');
-  const [modal, setModal] = useState<ModalState>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalUnreadCount, setTotalUnreadCount] = useState(0);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Load conversations on mount
   useEffect(() => {
     if (!user?.id) return;
     loadConversations();
@@ -94,19 +70,16 @@ export default function ChatsPage() {
     };
   }, [user?.id]);
 
-  // Load messages when conversation changes
   useEffect(() => {
     if (!selectedConversation?.id) return;
     loadMessages();
     subscribeToMessages();
   }, [selectedConversation?.id]);
 
-  // Scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // Calculate total unread
   useEffect(() => {
     const total = conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
     setTotalUnreadCount(total);
@@ -118,16 +91,11 @@ export default function ChatsPage() {
       setIsLoading(true);
       const { data, error } = await supabase
         .from('conversations')
-        .select(`
-          *,
-          other_user:other_user_id(id, display_name, username, avatar_url, email),
-          members:conversation_members(user:user_id(id, display_name, username, avatar_url, email))
-        `)
+        .select(`*,other_user:other_user_id(id, display_name, username, avatar_url, email)`)
         .or(`initiator_id.eq.${user.id},recipient_id.eq.${user.id}`)
         .order('updated_at', { ascending: false });
 
       if (error) throw error;
-
       setConversations(data as Conversation[]);
       setError(null);
     } catch (err) {
@@ -143,17 +111,9 @@ export default function ChatsPage() {
 
     const channel = supabase
       .channel(`conversations:${user.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'conversations',
-        },
-        () => {
-          loadConversations();
-        }
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, () => {
+        loadConversations();
+      })
       .subscribe();
 
     return () => {
@@ -167,16 +127,12 @@ export default function ChatsPage() {
       setIsLoading(true);
       const { data, error } = await supabase
         .from('messages')
-        .select(`
-          *,
-          sender:sender_id(id, display_name, username, avatar_url, email)
-        `)
+        .select(`*,sender:sender_id(id, display_name, username, avatar_url, email)`)
         .eq('conversation_id', selectedConversation.id)
         .order('created_at', { ascending: true })
         .limit(100);
 
       if (error) throw error;
-
       setMessages(data || []);
       setError(null);
     } catch (err) {
@@ -192,18 +148,14 @@ export default function ChatsPage() {
 
     const channel = supabase
       .channel(`messages:${selectedConversation.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages',
-          filter: `conversation_id=eq.${selectedConversation.id}`,
-        },
-        (payload: any) => {
-          setMessages((prev) => [...prev, payload.new]);
-        }
-      )
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'messages',
+        filter: `conversation_id=eq.${selectedConversation.id}`,
+      }, (payload: any) => {
+        setMessages((prev) => [...prev, payload.new]);
+      })
       .subscribe();
 
     return () => {
@@ -239,22 +191,16 @@ export default function ChatsPage() {
     try {
       setIsLoading(true);
 
-      // Check if conversation already exists
-      const { data: existing, error: checkError } = await supabase
+      const { data: existing } = await supabase
         .from('conversations')
         .select('id')
-        .or(
-          `and(initiator_id.eq.${user.id},recipient_id.eq.${otherUser.id}),and(initiator_id.eq.${otherUser.id},recipient_id.eq.${user.id})`
-        )
+        .or(`and(initiator_id.eq.${user.id},recipient_id.eq.${otherUser.id}),and(initiator_id.eq.${otherUser.id},recipient_id.eq.${user.id})`)
         .single();
 
       if (existing?.id) {
         const { data } = await supabase
           .from('conversations')
-          .select(`
-            *,
-            other_user:other_user_id(id, display_name, username, avatar_url, email)
-          `)
+          .select(`*,other_user:other_user_id(id, display_name, username, avatar_url, email)`)
           .eq('id', existing.id)
           .single();
 
@@ -262,7 +208,6 @@ export default function ChatsPage() {
           setSelectedConversation(data as Conversation);
         }
       } else {
-        // Create new conversation
         const { data: newConv, error: createError } = await supabase
           .from('conversations')
           .insert({
@@ -279,7 +224,6 @@ export default function ChatsPage() {
         setSelectedConversation(newConv as Conversation);
       }
 
-      setModal(null);
       setSearchQuery('');
       setSearchResults([]);
 
@@ -332,6 +276,7 @@ export default function ChatsPage() {
       setConversations((prev) => prev.filter((c) => c.id !== convId));
       setSelectedConversation(null);
       setCurrentView('chats-list');
+      setDeleteConfirm(null);
     } catch (err) {
       console.error('Error deleting conversation:', err);
       setError('Failed to delete chat');
@@ -360,16 +305,14 @@ export default function ChatsPage() {
   if (currentView === 'chats-list') {
     return (
       <div className="chats-container">
-        {/* Header */}
         <div className="chats-header">
           <div className="header-top">
             <h1 className="chats-title">Chats</h1>
-            <button className="new-chat-btn" onClick={() => setModal('new-chat')} title="Start new chat">
+            <button className="new-chat-btn" onClick={() => setDeleteConfirm(null)} title="Start new chat">
               <Plus size={24} />
             </button>
           </div>
 
-          {/* Search */}
           <div className="search-box">
             <Search size={20} />
             <input
@@ -385,7 +328,6 @@ export default function ChatsPage() {
             )}
           </div>
 
-          {/* Search Results Modal */}
           {searchQuery && searchResults.length > 0 && (
             <div className="search-results-modal">
               {searchResults.map((resultUser) => (
@@ -413,7 +355,6 @@ export default function ChatsPage() {
           )}
         </div>
 
-        {/* Error */}
         {error && (
           <div className="error-banner">
             {error}
@@ -423,7 +364,6 @@ export default function ChatsPage() {
           </div>
         )}
 
-        {/* Conversations List */}
         <div className="conversations-container">
           {isLoading && conversations.length === 0 ? (
             <div className="empty-state">
@@ -434,7 +374,7 @@ export default function ChatsPage() {
             <div className="empty-state">
               <MessageCircle size={40} />
               <p>Your chats will appear here once you start chatting.</p>
-              <button className="start-chat-btn" onClick={() => setModal('new-chat')}>
+              <button className="start-chat-btn" onClick={() => setDeleteConfirm(null)}>
                 Start a chat
               </button>
             </div>
@@ -478,7 +418,6 @@ export default function ChatsPage() {
           )}
         </div>
 
-        {/* Bottom Tabs */}
         <div className="bottom-tabs">
           <button
             className="tab-btn active"
@@ -503,7 +442,6 @@ export default function ChatsPage() {
   if (currentView === 'chat-detail' && selectedConversation) {
     return (
       <div className="chat-detail-container">
-        {/* Chat Header */}
         <div className="chat-header">
           <div className="chat-header-left">
             {isMobile && (
@@ -528,7 +466,7 @@ export default function ChatsPage() {
           <div className="chat-header-right">
             <button
               className="menu-btn"
-              onClick={() => setModal('delete-chat')}
+              onClick={() => setDeleteConfirm(selectedConversation.id)}
               title="Options"
             >
               <MoreVertical size={20} />
@@ -536,7 +474,6 @@ export default function ChatsPage() {
           </div>
         </div>
 
-        {/* Error */}
         {error && (
           <div className="error-banner">
             {error}
@@ -546,7 +483,6 @@ export default function ChatsPage() {
           </div>
         )}
 
-        {/* Messages Area */}
         <div className="messages-container">
           {isLoading && messages.length === 0 ? (
             <div className="empty-state">
@@ -586,7 +522,6 @@ export default function ChatsPage() {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Message Composer */}
         <div className="message-composer">
           <button className="composer-btn" title="Attach file">
             <Paperclip size={20} />
@@ -619,6 +554,23 @@ export default function ChatsPage() {
             {isSending ? <Loader size={20} className="spinning" /> : <Send size={20} />}
           </button>
         </div>
+
+        {deleteConfirm && (
+          <div className="delete-modal-overlay">
+            <div className="delete-modal">
+              <h3>Delete this chat?</h3>
+              <p>This action cannot be undone.</p>
+              <div className="delete-modal-actions">
+                <button className="btn-cancel" onClick={() => setDeleteConfirm(null)}>
+                  Cancel
+                </button>
+                <button className="btn-delete" onClick={() => handleDeleteConversation(deleteConfirm)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -632,7 +584,6 @@ export default function ChatsPage() {
         </div>
 
         <div className="settings-content">
-          {/* Profile Section */}
           <div className="settings-section">
             <h2>Profile</h2>
             <div className="profile-preview">
@@ -649,12 +600,11 @@ export default function ChatsPage() {
               </div>
             </div>
 
-            <button className="settings-btn" onClick={() => setModal('edit-profile')}>
+            <button className="settings-btn">
               <Edit2 size={18} /> Edit Profile
             </button>
           </div>
 
-          {/* Chat Settings */}
           <div className="settings-section">
             <h2>Chats</h2>
             <label className="settings-option">
@@ -667,7 +617,6 @@ export default function ChatsPage() {
             </label>
           </div>
 
-          {/* Danger Zone */}
           <div className="settings-section danger-zone">
             <h2>Danger</h2>
             <button className="settings-btn delete-all-btn">
@@ -679,7 +628,6 @@ export default function ChatsPage() {
           </div>
         </div>
 
-        {/* Bottom Tabs */}
         <div className="bottom-tabs">
           <button className="tab-btn" onClick={() => setCurrentView('chats-list')}>
             <MessageCircle size={24} />
@@ -708,7 +656,6 @@ export default function ChatsPage() {
           <p>No updates yet</p>
         </div>
 
-        {/* Bottom Tabs */}
         <div className="bottom-tabs">
           <button className="tab-btn" onClick={() => setCurrentView('chats-list')}>
             <MessageCircle size={24} />
