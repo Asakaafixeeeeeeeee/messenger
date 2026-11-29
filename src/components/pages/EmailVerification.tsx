@@ -70,8 +70,8 @@ export default function EmailVerification({
       return;
     }
     
-    if (verificationCode.length !== 6) {
-      setError('Verification code must be 6 digits');
+    if (verificationCode.length < 6) {
+      setError('Verification code must be at least 6 digits');
       return;
     }
     
@@ -88,7 +88,7 @@ export default function EmailVerification({
       if (verifyError) {
         if (verifyError.message.includes('expired')) {
           setError('Verification code has expired. Please request a new one.');
-        } else if (verifyError.message.includes('invalid')) {
+        } else if (verifyError.message.includes('invalid') || verifyError.message.includes('Invalid')) {
           setError('Invalid verification code. Please check and try again.');
         } else {
           setError(verifyError.message || 'Verification failed');
@@ -161,10 +161,10 @@ export default function EmailVerification({
                 placeholder="000000"
                 value={verificationCode}
                 onChange={(e) => {
-                  const value = e.target.value.replace(/\D/g, '').slice(0, 6);
+                  const value = e.target.value.replace(/\D/g, '').slice(0, 8);
                   setVerificationCode(value);
                 }}
-                maxLength={6}
+                maxLength={8}
                 disabled={loading}
                 className="auth-input code-input"
                 autoFocus
@@ -172,7 +172,7 @@ export default function EmailVerification({
               />
               <button
                 onClick={handleVerifyCode}
-                disabled={loading || verificationCode.length !== 6}
+                disabled={loading || verificationCode.length < 6}
                 className="auth-button"
               >
                 {loading ? 'Verifying...' : 'Verify'}
