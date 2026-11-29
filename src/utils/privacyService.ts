@@ -41,7 +41,7 @@ export const getBlockedUsers = async (userId: string): Promise<string[]> => {
       .eq('user_id', userId);
 
     if (error) throw error;
-    return data?.map(d => d.blocked_user_id) || [];
+    return data?.map((d: any) => d.blocked_user_id) || [];
   } catch (error) {
     console.error('Error fetching blocked users:', error);
     return [];

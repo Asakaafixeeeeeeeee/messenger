@@ -45,7 +45,7 @@ export default function App() {
         
         // Set up auth state listener
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
-          async (_event, session) => {
+          async (_event: any, session: any) => {
             if (session?.user) {
               const { data: userData } = await supabase
                 .from('users')

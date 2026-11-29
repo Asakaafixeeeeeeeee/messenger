@@ -22,7 +22,7 @@ export const getUserStatuses = async (userId: string): Promise<StatusWithMeta[]>
 
     if (error) throw error;
 
-    return (data || []).map(status => ({
+    return (data || []).map((status: any) => ({
       ...status,
       view_count: status.status_views?.length || 0,
       views: status.status_views || [],
@@ -59,7 +59,7 @@ export const getFollowingStatuses = async (userId: string): Promise<StatusWithMe
     if (error) throw error;
 
     return (data || [])
-      .filter(status => {
+      .filter((status: any) => {
         // Filter based on visibility
         if (status.visibility === 'all') return true;
         if (status.visibility === 'custom') {
@@ -70,7 +70,7 @@ export const getFollowingStatuses = async (userId: string): Promise<StatusWithMe
         }
         return false;
       })
-      .map(status => ({
+      .map((status: any) => ({
         ...status,
         view_count: status.status_views?.length || 0,
         views: status.status_views || [],
