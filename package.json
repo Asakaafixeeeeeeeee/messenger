@@ -8,8 +8,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
     "preview": "vite preview",
+    "start": "node server.js",
+    "lint": "oxlint",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

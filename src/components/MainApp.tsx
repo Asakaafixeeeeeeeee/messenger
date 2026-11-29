@@ -1,269 +1,211 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
-import { useConversationStore } from '../stores/conversationStore';
-import { useMessageStore } from '../stores/messageStore';
-import { Search, Plus, MessageCircle, Phone, Video, LogOut, ArrowLeft, Settings, Bell } from 'lucide-react';
-import type { Conversation, Message } from '../types/message';
-import type { User } from '../types/user';
 import './MainApp.css';
 
-type View = 'chats' | 'updates' | 'settings' | 'chat-detail';
+type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'new-chat' | 'group-info';
+type ModalState = null | 'new-chat' | 'new-group' | 'edit-profile' | 'recording' | 'status-create';
 
-function MainApp() {
-  const { user, setUser } = useAuthStore();
-  const { conversations, setConversations } = useConversationStore();
-  const { messages, addMessages, addMessage } = useMessageStore();
-  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
-  const [messageText, setMessageText] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [currentView, setCurrentView] = useState<View>('chats');
+const DEMO_CONVERSATIONS = [
+  {
+    id: 'conv-1',
+    type: 'direct' as const,
+    name: 'Alice',
+    avatar_url: null,
+    last_message: 'Hey! How are you?',
+    last_message_time: '2m ago',
+    unread_count: 2,
+    is_muted: false,
+    is_archived: false,
+    is_pinned: false,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    other_user_id: '1',
+  },
+  {
+    id: 'conv-2',
+    type: 'direct' as const,
+    name: 'Bob',
+    avatar_url: null,
+    last_message: 'See you later!',
+    last_message_time: '1h ago',
+    unread_count: 0,
+    is_muted: false,
+    is_archived: false,
+    is_pinned: false,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    other_user_id: '2',
+  },
+];
+
+export default function MainApp() {
+  const { user, logout } = useAuthStore();
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const [currentView, setCurrentView] = useState<ViewState>('chats-list');
+  const [selectedConversation, setSelectedConversation] = useState<any>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [messageInput, setMessageInput] = useState('');
+  const [modal, setModal] = useState<ModalState>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const [groupName, setGroupName] = useState('');
+  const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
+  const [statusCaption, setStatusCaption] = useState('');
+  const [myStatuses, setMyStatuses] = useState<any[]>([]);
+  const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioDataRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
 
-  // Handle responsive design
+  // Handle window resize for mobile detection
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Initialize with demo data
-  useEffect(() => {
-    if (!user) {
-      const demoUser: User = {
+  const handleSelectConversation = (conversation: any) => {
+    setSelectedConversation(conversation);
+    // Load demo messages
+    setMessages([
+      {
         id: '1',
-        username: 'You',
-        email: 'demo@example.com',
-        display_name: 'You',
-        avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=You',
-        about: 'Welcome to Chat!',
-        is_online: true,
-        last_seen: new Date().toISOString(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        show_avatar: true,
-        show_about: true,
-        show_last_seen: true,
-      };
-      setUser(demoUser);
+        content: 'Hey there!',
+        sender_id: conversation.other_user_id,
+        created_at: new Date(Date.now() - 3600000).toISOString(),
+        status: 'read',
+      },
+      {
+        id: '2',
+        content: 'How are you doing?',
+        sender_id: user?.id,
+        created_at: new Date(Date.now() - 1800000).toISOString(),
+        status: 'sent',
+      },
+    ]);
+    if (isMobile) {
+      setCurrentView('chat-detail');
     }
-
-    const now = new Date();
-    const demoConversations: Conversation[] = [
-      {
-        id: '1',
-        name: 'Alice Johnson',
-        type: 'direct',
-        avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Alice',
-        last_message: 'Hey! How are you doing?',
-        last_message_time: new Date(now.getTime() - 5 * 60000).toISOString(),
-        unread_count: 2,
-        is_muted: false,
-        is_archived: false,
-        is_pinned: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      {
-        id: '2',
-        name: 'Bob Smith',
-        type: 'direct',
-        avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Bob',
-        last_message: 'See you tomorrow!',
-        last_message_time: new Date(now.getTime() - 30 * 60000).toISOString(),
-        unread_count: 0,
-        is_muted: false,
-        is_archived: false,
-        is_pinned: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-      {
-        id: '3',
-        name: 'Team Group',
-        type: 'group',
-        avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Team',
-        last_message: 'Great work everyone!',
-        last_message_time: new Date(now.getTime() - 2 * 60000).toISOString(),
-        unread_count: 5,
-        is_muted: false,
-        is_archived: false,
-        is_pinned: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      },
-    ];
-
-    setConversations(demoConversations);
-
-    const demoMessages: Message[] = [
-      {
-        id: '1',
-        conversation_id: '1',
-        sender_id: '2',
-        content: 'Hey! How are you doing?',
-        status: 'read',
-        created_at: new Date(now.getTime() - 5 * 60000).toISOString(),
-        updated_at: new Date(now.getTime() - 5 * 60000).toISOString(),
-        reactions: {},
-      },
-      {
-        id: '2',
-        conversation_id: '1',
-        sender_id: '1',
-        content: 'I am doing great! How about you?',
-        status: 'read',
-        created_at: new Date(now.getTime() - 4 * 60000).toISOString(),
-        updated_at: new Date(now.getTime() - 4 * 60000).toISOString(),
-        reactions: {},
-      },
-      {
-        id: '3',
-        conversation_id: '1',
-        sender_id: '2',
-        content: 'All good here! Let\'s catch up later',
-        status: 'read',
-        created_at: new Date(now.getTime() - 3 * 60000).toISOString(),
-        updated_at: new Date(now.getTime() - 3 * 60000).toISOString(),
-        reactions: {},
-      },
-    ];
-
-    addMessages('1', demoMessages);
-    addMessages('2', []);
-    addMessages('3', []);
-  }, []);
-
-  const handleSendMessage = () => {
-    if (!messageText.trim() || !selectedConversation || !user) return;
-
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      conversation_id: selectedConversation.id,
-      sender_id: user.id,
-      content: messageText,
-      status: 'sent',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      reactions: {},
-    };
-
-    addMessage(selectedConversation.id, newMessage);
-    setMessageText('');
-
-    const updated = conversations.map(conv =>
-      conv.id === selectedConversation.id
-        ? { ...conv, last_message: messageText, last_message_time: new Date().toISOString() }
-        : conv
-    );
-    setConversations(updated);
   };
 
   const handleBackFromChat = () => {
-    setSelectedConversation(null);
-    setCurrentView('chats');
-    setMessageText('');
+    if (isMobile) {
+      setCurrentView('chats-list');
+      setSelectedConversation(null);
+    }
   };
 
-  const handleLogout = () => {
-    setUser(null);
-    setSelectedConversation(null);
-    setCurrentView('chats');
+  const handleSendMessage = () => {
+    if (!messageInput.trim() || !selectedConversation) return;
+
+    const newMessage = {
+      id: `msg-${Date.now()}`,
+      content: messageInput,
+      sender_id: user?.id,
+      created_at: new Date().toISOString(),
+      status: 'sent',
+    };
+
+    setMessages([...messages, newMessage]);
+    setMessageInput('');
   };
 
-  const filteredConversations = conversations.filter(conv =>
-    conv.name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const handleStartRecording = async () => {
+    try {
+      setIsRecording(true);
+      setRecordingTime(0);
+      audioDataRef.current = [];
 
-  const conversationMessages = messages[selectedConversation?.id ?? ''] || [];
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
 
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
 
-    if (minutes < 1) return 'now';
-    if (minutes < 60) return `${minutes}m`;
-    if (hours < 24) return `${hours}h`;
-    if (days < 7) return `${days}d`;
-    return date.toLocaleDateString();
+      mediaRecorder.ondataavailable = (event) => {
+        audioDataRef.current.push(event.data);
+      };
+
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingTime((t) => t + 1);
+      }, 1000);
+
+      mediaRecorder.start();
+    } catch (error) {
+      console.error('Microphone error:', error);
+      setIsRecording(false);
+      alert('Microphone permission denied.');
+    }
   };
 
-  // Mobile: Show chat detail view
-  if (isMobile && selectedConversation) {
+  const handleStopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.onstop = () => {
+        if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+
+        const audioBlob = new Blob(audioDataRef.current, { type: 'audio/webm' });
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        const voiceMessage = {
+          id: `voice-${Date.now()}`,
+          content: 'Voice Note',
+          audioUrl,
+          duration: recordingTime,
+          sender_id: user?.id,
+          created_at: new Date().toISOString(),
+          status: 'sent',
+          type: 'voice',
+        };
+
+        setMessages([...messages, voiceMessage]);
+
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((track) => track.stop());
+        }
+
+        setIsRecording(false);
+        setRecordingTime(0);
+        setModal(null);
+      };
+
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  const handleAddStatus = () => {
+    if (!statusCaption.trim()) return;
+
+    const newStatus = {
+      id: `status-${Date.now()}`,
+      content: statusCaption,
+      created_at: new Date().toISOString(),
+      views: [],
+      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    };
+
+    setMyStatuses([...myStatuses, newStatus]);
+    setStatusCaption('');
+    setModal(null);
+  };
+
+  const handleLogout = async () => {
+    await logout();
+  };
+
+  // ============ MOBILE: Chats List View ============
+  if (isMobile && currentView === 'chats-list') {
     return (
-      <div className="mobile-view chat-detail-view">
-        {/* Chat Header */}
-        <div className="mobile-header">
-          <button className="back-btn" onClick={handleBackFromChat}>
-            <ArrowLeft size={24} />
-          </button>
-          <div className="header-info">
-            <img src={selectedConversation.avatar_url} alt={selectedConversation.name} />
-            <div>
-              <h2>{selectedConversation.name}</h2>
-              <p>Online</p>
-            </div>
-          </div>
-          <div className="header-actions">
-            <button><Phone size={20} /></button>
-            <button><Video size={20} /></button>
-          </div>
-        </div>
-
-        {/* Messages */}
-        <div className="mobile-messages">
-          {conversationMessages.length === 0 ? (
-            <div className="no-messages">
-              <MessageCircle size={48} />
-              <p>No messages yet</p>
-            </div>
-          ) : (
-            conversationMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`message ${msg.sender_id === user?.id ? 'sent' : 'received'}`}
-              >
-                <div className="message-content">{msg.content}</div>
-                <span className="time">{formatTime(msg.created_at)}</span>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Input */}
-        <div className="mobile-input">
-          <input
-            type="text"
-            placeholder="Message..."
-            value={messageText}
-            onChange={(e) => setMessageText(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-          />
-          <button onClick={handleSendMessage} className="send-btn">
-            <MessageCircle size={20} />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Mobile: Show chats list view
-  if (isMobile) {
-    return (
-      <div className="mobile-view chats-view">
-        {/* Header */}
+      <div className="mobile-chats-container">
         <div className="mobile-header">
           <h1>Chats</h1>
-          <button><Plus size={24} /></button>
+          <button className="new-chat-btn" onClick={() => setModal('new-chat')}>
+            <Plus size={24} />
+          </button>
         </div>
 
-        {/* Search */}
-        <div className="mobile-search">
+        <div className="search-bar">
           <Search size={20} />
           <input
             type="text"
@@ -273,147 +215,584 @@ function MainApp() {
           />
         </div>
 
-        {/* Conversations List */}
-        <div className="mobile-conversations">
-          {filteredConversations.length === 0 ? (
-            <div className="no-chats">
-              <MessageCircle size={48} />
+        <div className="conversations-list">
+          {!DEMO_CONVERSATIONS.length ? (
+            <div className="empty-state">
               <p>No chats yet</p>
-              <button className="start-chat-btn">Start a chat</button>
+              <button onClick={() => setModal('new-chat')}>Start a chat</button>
             </div>
           ) : (
-            filteredConversations.map((conv) => (
+            DEMO_CONVERSATIONS.map((conv) => (
               <div
                 key={conv.id}
                 className="conversation-row"
-                onClick={() => {
-                  setSelectedConversation(conv);
-                  setCurrentView('chat-detail');
-                }}
+                onClick={() => handleSelectConversation(conv)}
               >
-                <img src={conv.avatar_url} alt={conv.name} />
-                <div className="conv-details">
+                <div className="avatar">
+                  {conv.avatar_url ? (
+                    <img src={conv.avatar_url} alt={conv.name} />
+                  ) : (
+                    <div className="avatar-placeholder">
+                      {conv.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div className="conv-content">
                   <div className="conv-header">
                     <h3>{conv.name}</h3>
-                    <span className="time">{conv.last_message_time && formatTime(conv.last_message_time)}</span>
+                    <span className="time">{conv.last_message_time}</span>
                   </div>
-                  <p className="last-message">{conv.last_message || 'No messages'}</p>
+                  <div className="conv-preview">
+                    <p>{conv.last_message}</p>
+                    {conv.unread_count > 0 && (
+                      <span className="unread-badge">{conv.unread_count}</span>
+                    )}
+                  </div>
                 </div>
-                {conv.unread_count > 0 && <span className="badge">{conv.unread_count}</span>}
               </div>
             ))
           )}
         </div>
 
-        {/* Bottom Navigation */}
-        <div className="mobile-nav">
-          <button className={currentView === 'chats' ? 'active' : ''} onClick={() => setCurrentView('chats')}>
-            <MessageCircle size={24} />
-            <span>Chats</span>
+        <div className="bottom-nav">
+          <button className="nav-btn active">Chats</button>
+          <button className="nav-btn" onClick={() => setCurrentView('updates')}>
+            Updates
           </button>
-          <button className={currentView === 'updates' ? 'active' : ''} onClick={() => setCurrentView('updates')}>
-            <Bell size={24} />
-            <span>Updates</span>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')}>
+            Settings
           </button>
-          <button className={currentView === 'settings' ? 'active' : ''} onClick={() => setCurrentView('settings')}>
-            <Settings size={24} />
-            <span>Settings</span>
+        </div>
+
+        {/* New Chat Modal */}
+        {modal === 'new-chat' && (
+          <div className="modal-overlay" onClick={() => setModal(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>New Chat</h2>
+                <button onClick={() => setModal(null)}>
+                  <X size={24} />
+                </button>
+              </div>
+              <div className="modal-search">
+                <Search size={20} />
+                <input
+                  type="text"
+                  placeholder="Search by @username..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  autoFocus
+                />
+              </div>
+              <div className="modal-content">
+                <div className="user-item">
+                  <div className="avatar-placeholder">A</div>
+                  <div className="user-info">
+                    <h3>Alice</h3>
+                    <p>@alice</p>
+                  </div>
+                </div>
+                <div className="user-item">
+                  <div className="avatar-placeholder">B</div>
+                  <div className="user-info">
+                    <h3>Bob</h3>
+                    <p>@bob</p>
+                  </div>
+                </div>
+              </div>
+              <button className="modal-action" onClick={() => { setModal('new-group'); setSearchQuery(''); }}>
+                New Group
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* New Group Modal */}
+        {modal === 'new-group' && (
+          <div className="modal-overlay" onClick={() => setModal(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>New Group</h2>
+                <button onClick={() => setModal(null)}>
+                  <X size={24} />
+                </button>
+              </div>
+              <div className="modal-content">
+                <input
+                  type="text"
+                  placeholder="Group name"
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  className="form-input"
+                />
+                <div className="members-list">
+                  <label className="checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={selectedMembers.includes('1')}
+                      onChange={(e) =>
+                        setSelectedMembers(
+                          e.target.checked
+                            ? [...selectedMembers, '1']
+                            : selectedMembers.filter((id) => id !== '1')
+                        )
+                      }
+                    />
+                    <span>Alice</span>
+                  </label>
+                  <label className="checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={selectedMembers.includes('2')}
+                      onChange={(e) =>
+                        setSelectedMembers(
+                          e.target.checked
+                            ? [...selectedMembers, '2']
+                            : selectedMembers.filter((id) => id !== '2')
+                        )
+                      }
+                    />
+                    <span>Bob</span>
+                  </label>
+                </div>
+              </div>
+              <button className="modal-action" disabled={!groupName || selectedMembers.length === 0}>
+                Create Group
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ============ MOBILE: Chat Detail View ============
+  if (isMobile && currentView === 'chat-detail' && selectedConversation) {
+    return (
+      <div className="mobile-chat-detail-container">
+        <div className="chat-header">
+          <button className="back-btn" onClick={handleBackFromChat}>
+            <ArrowLeft size={24} />
+          </button>
+          <div className="chat-info">
+            <div className="chat-avatar">
+              {selectedConversation.avatar_url ? (
+                <img src={selectedConversation.avatar_url} alt={selectedConversation.name} />
+              ) : (
+                <div className="avatar-placeholder">
+                  {selectedConversation.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+            </div>
+            <div>
+              <h2>{selectedConversation.name}</h2>
+              <p className="status">Online</p>
+            </div>
+          </div>
+          <button className="menu-btn">
+            <MoreVertical size={24} />
+          </button>
+        </div>
+
+        <div className="messages-container">
+          {!messages.length ? (
+            <div className="empty-state">
+              <p>No messages yet</p>
+            </div>
+          ) : (
+            messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`message ${msg.sender_id === user?.id ? 'sent' : 'received'}`}
+              >
+                {msg.type === 'voice' ? (
+                  <div className="voice-message">
+                    <button className="play-btn">
+                      <Play size={16} />
+                    </button>
+                    <span>{msg.duration}s</span>
+                  </div>
+                ) : (
+                  <div className="message-bubble">{msg.content}</div>
+                )}
+                <span className="message-time">
+                  {new Date(msg.created_at).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="message-input-container">
+          {isRecording ? (
+            <div className="recording-indicator">
+              <Clock size={20} />
+              <span>{recordingTime}s</span>
+              <button className="stop-recording-btn" onClick={handleStopRecording}>
+                <Check size={20} />
+              </button>
+              <button className="cancel-recording-btn" onClick={() => {
+                setIsRecording(false);
+                if (recordingTimerRef.current) clearInterval(recordingTimerRef.current);
+                if (mediaRecorderRef.current) mediaRecorderRef.current.stop();
+              }}>
+                <X size={20} />
+              </button>
+            </div>
+          ) : (
+            <div className="input-wrapper">
+              <button className="input-btn">
+                <Paperclip size={20} />
+              </button>
+              <input
+                type="text"
+                placeholder="Message..."
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+              />
+              <button className="input-btn">
+                <Smile size={20} />
+              </button>
+              {messageInput.trim() ? (
+                <button className="send-btn" onClick={handleSendMessage}>
+                  <Send size={20} />
+                </button>
+              ) : (
+                <button className="send-btn" onClick={handleStartRecording}>
+                  <Mic size={20} />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="bottom-nav">
+          <button className="nav-btn active" onClick={() => setCurrentView('chats-list')}>
+            Chats
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('updates')}>
+            Updates
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')}>
+            Settings
           </button>
         </div>
       </div>
     );
   }
 
-  // Desktop: Two-panel layout
+  // ============ MOBILE: Updates (Status) View ============
+  if (isMobile && currentView === 'updates') {
+    return (
+      <div className="mobile-updates-container">
+        <div className="mobile-header">
+          <h1>Updates</h1>
+        </div>
+
+        <div className="my-status">
+          <div className="my-status-avatar">
+            {user?.avatar_url ? (
+              <img src={user.avatar_url} alt="Your status" />
+            ) : (
+              <div className="avatar-placeholder">
+                {user?.display_name?.charAt(0).toUpperCase() || 'U'}
+              </div>
+            )}
+          </div>
+          <div className="my-status-content">
+            <h3>My Status</h3>
+            <p>{myStatuses.length > 0 ? 'Tap to view' : 'Tap to add'}</p>
+          </div>
+          <button className="add-status-btn" onClick={() => setModal('status-create')}>
+            +
+          </button>
+        </div>
+
+        <div className="statuses-list">
+          {myStatuses.map((status) => (
+            <div key={status.id} className="status-item">
+              <div className="status-avatar">
+                <div className="avatar-placeholder">
+                  {user?.display_name?.charAt(0).toUpperCase() || 'U'}
+                </div>
+              </div>
+              <div className="status-info">
+                <h3>Your Status</h3>
+                <p>{new Date(status.created_at).toLocaleTimeString()}</p>
+              </div>
+            </div>
+          ))}
+          <div className="status-item">
+            <div className="status-avatar">
+              <div className="avatar-placeholder">A</div>
+              <div className="new-indicator"></div>
+            </div>
+            <div className="status-info">
+              <h3>Alice</h3>
+              <p>2m ago</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="bottom-nav">
+          <button className="nav-btn" onClick={() => setCurrentView('chats-list')}>
+            Chats
+          </button>
+          <button className="nav-btn active">Updates</button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')}>
+            Settings
+          </button>
+        </div>
+
+        {/* Status Create Modal */}
+        {modal === 'status-create' && (
+          <div className="modal-overlay" onClick={() => setModal(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>Add Status</h2>
+                <button onClick={() => setModal(null)}>
+                  <X size={24} />
+                </button>
+              </div>
+              <div className="modal-content">
+                <textarea
+                  placeholder="What's happening?"
+                  value={statusCaption}
+                  onChange={(e) => setStatusCaption(e.target.value)}
+                  className="status-textarea"
+                />
+                <select className="form-input">
+                  <option>Visible to everyone</option>
+                  <option>Visible to contacts only</option>
+                </select>
+              </div>
+              <button
+                className="modal-action"
+                disabled={!statusCaption.trim()}
+                onClick={handleAddStatus}
+              >
+                Post Status
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ============ MOBILE: Settings View ============
+  if (isMobile && currentView === 'settings') {
+    return (
+      <div className="mobile-settings-container">
+        <div className="mobile-header">
+          <h1>Settings</h1>
+        </div>
+
+        <div className="settings-profile">
+          <div className="profile-avatar">
+            {user?.avatar_url ? (
+              <img src={user.avatar_url} alt={user?.display_name} />
+            ) : (
+              <div className="avatar-placeholder">
+                {user?.display_name?.charAt(0).toUpperCase() || 'U'}
+              </div>
+            )}
+          </div>
+          <div className="profile-info">
+            <h2>{user?.display_name || 'User'}</h2>
+            <p>@{user?.username || 'username'}</p>
+          </div>
+        </div>
+
+        <div className="settings-sections">
+          <div className="settings-section">
+            <h3>Account</h3>
+            <button className="settings-item" onClick={() => setModal('edit-profile')}>
+              <span>Edit Profile</span>
+              <span className="arrow">›</span>
+            </button>
+            <button className="settings-item">
+              <span>Change Password</span>
+              <span className="arrow">›</span>
+            </button>
+            <button className="settings-item">
+              <span>Copy Username</span>
+              <span className="arrow">›</span>
+            </button>
+          </div>
+
+          <div className="settings-section">
+            <h3>Privacy & Safety</h3>
+            <button className="settings-item">
+              <span>Blocked Accounts</span>
+              <span className="arrow">›</span>
+            </button>
+            <button className="settings-item">
+              <span>Notifications</span>
+              <span className="arrow">›</span>
+            </button>
+          </div>
+
+          <div className="settings-section">
+            <button className="settings-item logout" onClick={handleLogout}>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="bottom-nav">
+          <button className="nav-btn" onClick={() => setCurrentView('chats-list')}>
+            Chats
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('updates')}>
+            Updates
+          </button>
+          <button className="nav-btn active">Settings</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============ DESKTOP: Two-panel layout ============
   return (
-    <div className="desktop-view">
+    <div className="desktop-container">
       <div className="sidebar">
         <div className="sidebar-header">
           <h1>Chats</h1>
-          <button><Plus size={20} /></button>
+          <button className="new-chat-btn" onClick={() => setModal('new-chat')}>
+            <Plus size={24} />
+          </button>
         </div>
 
-        <div className="search-box">
-          <Search size={18} />
+        <div className="search-bar">
+          <Search size={20} />
           <input
             type="text"
-            placeholder="Search conversations..."
+            placeholder="Search..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
         <div className="conversations-list">
-          {filteredConversations.map((conv) => (
+          {DEMO_CONVERSATIONS.map((conv) => (
             <div
               key={conv.id}
-              className={`conversation-item ${selectedConversation?.id === conv.id ? 'active' : ''}`}
-              onClick={() => setSelectedConversation(conv)}
+              className={`conversation-row ${selectedConversation?.id === conv.id ? 'active' : ''}`}
+              onClick={() => handleSelectConversation(conv)}
             >
-              <img src={conv.avatar_url} alt={conv.name} className="avatar" />
-              <div className="conv-info">
+              <div className="avatar">
+                {conv.avatar_url ? (
+                  <img src={conv.avatar_url} alt={conv.name} />
+                ) : (
+                  <div className="avatar-placeholder">
+                    {conv.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+              </div>
+              <div className="conv-content">
                 <div className="conv-header">
                   <h3>{conv.name}</h3>
-                  <span className="time">{conv.last_message_time && formatTime(conv.last_message_time)}</span>
+                  <span className="time">{conv.last_message_time}</span>
                 </div>
-                <p className="last-message">{conv.last_message}</p>
+                <div className="conv-preview">
+                  <p>{conv.last_message}</p>
+                </div>
               </div>
-              {conv.unread_count > 0 && <span className="badge">{conv.unread_count}</span>}
+              {conv.unread_count > 0 && (
+                <div className="unread-badge">{conv.unread_count}</div>
+              )}
             </div>
           ))}
         </div>
+
+        <div className="bottom-nav">
+          <button className="nav-btn active">Chats</button>
+          <button className="nav-btn" onClick={() => setCurrentView('updates')}>
+            Updates
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')}>
+            Settings
+          </button>
+        </div>
       </div>
 
-      <div className="chat-area">
+      <div className="chat-panel">
         {selectedConversation ? (
           <>
             <div className="chat-header">
-              <div className="header-left">
-                <img src={selectedConversation.avatar_url} alt={selectedConversation.name} />
+              <div className="chat-info">
+                <div className="chat-avatar">
+                  {selectedConversation.avatar_url ? (
+                    <img src={selectedConversation.avatar_url} alt={selectedConversation.name} />
+                  ) : (
+                    <div className="avatar-placeholder">
+                      {selectedConversation.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
                 <div>
                   <h2>{selectedConversation.name}</h2>
-                  <p>Online</p>
+                  <p className="status">Online</p>
                 </div>
               </div>
-              <div className="header-actions">
-                <button><Phone size={20} /></button>
-                <button><Video size={20} /></button>
-                <button onClick={handleLogout}><LogOut size={20} /></button>
-              </div>
+              <button className="menu-btn">
+                <MoreVertical size={24} />
+              </button>
             </div>
 
             <div className="messages-container">
-              {conversationMessages.map((msg) => (
+              {messages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`message ${msg.sender_id === user?.id ? 'sent' : 'received'}`}
                 >
-                  <div className="message-content">{msg.content}</div>
-                  <span className="time">{formatTime(msg.created_at)}</span>
+                  {msg.type === 'voice' ? (
+                    <div className="voice-message">
+                      <button className="play-btn">
+                        <Play size={16} />
+                      </button>
+                      <span>{msg.duration}s</span>
+                    </div>
+                  ) : (
+                    <div className="message-bubble">{msg.content}</div>
+                  )}
                 </div>
               ))}
             </div>
 
-            <div className="message-input-area">
-              <input
-                type="text"
-                placeholder="Type a message..."
-                value={messageText}
-                onChange={(e) => setMessageText(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-              />
-              <button onClick={handleSendMessage} className="send-btn">Send</button>
+            <div className="message-input-container">
+              <div className="input-wrapper">
+                <button className="input-btn">
+                  <Paperclip size={20} />
+                </button>
+                <input
+                  type="text"
+                  placeholder="Message..."
+                  value={messageInput}
+                  onChange={(e) => setMessageInput(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                />
+                <button className="input-btn">
+                  <Smile size={20} />
+                </button>
+                <button className="send-btn" onClick={handleSendMessage}>
+                  {messageInput.trim() ? <Send size={20} /> : <Mic size={20} />}
+                </button>
+              </div>
             </div>
           </>
         ) : (
-          <div className="select-chat">
-            <MessageCircle size={64} />
-            <h2>Select a chat to start messaging</h2>
+          <div className="empty-state">
+            <h2>Select a chat</h2>
+            <p>Choose a conversation to start messaging</p>
           </div>
         )}
       </div>
     </div>
   );
 }
-
-export default MainApp;

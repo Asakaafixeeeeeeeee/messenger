@@ -1,79 +1,65 @@
-# Chat - Real-Time Messaging Application
+# Messenger - A Modern Real-Time Messaging App
 
-A modern, mobile-first messaging application built with React, TypeScript, and Supabase.
+A beautiful, mobile-first messaging application built with React, TypeScript, Supabase, and Vite. Supports direct messages, group chats, voice notes, status updates, and more.
 
-## Features
+## ✨ Features
 
-### Core Messaging
-- 🔐 Secure authentication with email verification
-- 💬 Real-time messaging
-- 👥 Direct and group conversations
-- 📎 Media attachments (images, videos, documents, voice notes)
-- ⭐ Message reactions and quotes
-- 🔔 Typing indicators and delivery status
-- 📌 Pin and archive conversations
-- 🔇 Mute notifications
+### Account & Security
+- 📧 Email-based signup with password
+- ✉️ Email verification
+- 🔐 Secure password reset
+- 👤 Unique username system (@username)
+- 🖼️ Profile photos and "About" section
+- 🔒 Row-level security on all data
 
-### Statuses & Updates
-- 📱 24-hour status posts (text, images, videos)
-- 👀 View tracking
-- 💬 Status replies via direct messages
-- 🔒 Privacy controls (share with all, exclude, or specific users)
+### Messaging
+- 💬 Real-time direct messages
+- 👥 Group chats with invite links
+- 🎤 Voice notes with playback
+- 📸 Photo & video sharing
+- 💬 Message replies and reactions
+- ✅ Read receipts and delivery status
 
-### Profiles & Privacy
-- 👤 Customizable user profiles
-- 🔐 Privacy settings for avatar, about, and last seen
-- 🚫 Block users
-- 🎨 Light/dark theme support
-- 📱 PWA installable app
+### Status Updates
+- 📱 Snapchat-style status updates
+- 🎥 Video support (up to 30 minutes)
+- 👁️ View counts and viewer lists
+- 🔒 Privacy controls (everyone or contacts only)
+- ⏰ Auto-expires after 24 hours
+- 💬 Direct replies to statuses
 
-### Technical
-- ✅ Row-level security (RLS) with Supabase
-- 🌐 Real-time updates via Supabase Realtime
-- 📱 Mobile-first responsive design
-- 🎨 Accessible UI components
-- 🚀 Built with Vite for fast development
+### User Experience
+- 📱 Fully responsive mobile design
+- 🖥️ Desktop two-panel layout
+- 🌙 Dark mode support
+- ⌨️ Smart keyboard handling
+- 🎯 Smooth animations
+- ♿ Accessibility features
 
-## Setup Instructions
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 16+ and npm
-- Supabase account
-- Render account (for deployment)
+- Node.js 16+ and npm 8+
+- A Supabase account (free tier available)
+## 🚀 Quick Start
 
-### 1. Create Supabase Project
-1. Go to [Supabase](https://supabase.com)
-2. Create a new project
-3. Note your Project URL and Anon Key
+### Prerequisites
+- Node.js 16+ and npm 8+
+- A Supabase account (free tier available)
 
-### 2. Set Up Database
-1. In Supabase Studio, go to SQL Editor
-2. Create a new query and copy the contents of `src/db/migrations.sql`
-3. Run the migration
-4. Create storage buckets:
-   - `avatars` (public)
-   - `chat-attachments` (private)
-   - `status-media` (private)
-
-### 3. Configure Authentication
-1. In Supabase Auth settings, add your Render URL to allowed redirects:
-   - `https://your-app.onrender.com/auth/callback`
-   - `https://your-app.onrender.com`
-2. Enable email authentication (default)
-
-### 4. Local Development
+### Installation
 
 ```bash
+# Clone the repository
+git clone <repo-url>
+cd messenger
+
 # Install dependencies
 npm install
 
-# Create .env.local
-cp .env.example .env.local
-
-# Update .env.local with your Supabase credentials
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-VITE_RENDER_URL=http://localhost:5173
+# Create .env file with Supabase credentials
+echo "VITE_SUPABASE_URL=your_supabase_url" > .env
+echo "VITE_SUPABASE_ANON_KEY=your_anon_key" >> .env
 
 # Start development server
 npm run dev
@@ -81,133 +67,175 @@ npm run dev
 
 The app will be available at `http://localhost:5173`
 
-## Development
+## 🏗️ Architecture
+
+```
+messenger/
+├── src/
+│   ├── components/
+│   │   ├── MainApp.tsx           # Main chat interface
+│   │   ├── pages/                # Auth pages (Signup, SignIn, Onboarding)
+│   │   └── App.tsx               # Main router
+│   ├── services/
+│   │   └── MessagingService.ts   # Supabase API client
+│   ├── stores/
+│   │   └── authStore.ts          # Auth state (Zustand)
+│   ├── config/
+│   │   └── supabase.ts           # Supabase initialization
+│   └── types/                    # TypeScript definitions
+├── server.js                      # Production server
+├── supabase_migrations.sql        # Database schema
+└── DEPLOYMENT_GUIDE.md            # Setup & deployment docs
+```
+
+## 🎨 UI Components
+
+- **Chats Tab**: Conversation list with real-time updates
+- **Chat Detail**: Full-screen message view with input
+- **Updates Tab**: Status posts with privacy controls
+- **Settings Tab**: Profile management and preferences
+- **Modals**: New chat, new group, status creation
+
+## 🔧 Development
 
 ```bash
-# Build
-npm run build
-
-# Preview build
-npm run preview
+# Development with hot reload
+npm run dev
 
 # Type checking
 npm run type-check
+
+# Linting
+npm run lint
+
+# Production build
+npm run build
+
+# Preview production build
+npm run preview
+
+# Run production server locally
+npm run start
 ```
 
-## Project Structure
+## 📦 Deployment to Render
 
-```
-src/
-├── components/      # React components
-│   ├── pages/      # Page components (Auth, Chat, etc)
-│   └── common/     # Reusable components
-├── config/         # Configuration files
-├── db/            # Database migrations
-├── hooks/         # Custom React hooks
-├── pages/         # Page layouts
-├── stores/        # Zustand state management
-├── styles/        # Global and component styles
-├── types/         # TypeScript type definitions
-└── utils/         # Helper functions
-```
-
-## Deployment on Render
-
-### 1. Push to GitHub
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-git push origin main
-```
-
-### 2. Create Render Static Site
-1. Go to [Render](https://render.com)
-2. Click "New" → "Static Site"
-3. Connect your GitHub repository
-4. Set build command: `npm run build`
-5. Set publish directory: `dist`
-6. Click "Deploy"
-
-### 3. Configure Environment Variables
-In Render dashboard:
-1. Go to your site → Environment
-2. Add variables:
+1. Push code to GitHub
+2. Connect repository to Render
+3. Set build command: `npm install && npm run build`
+4. Set start command: `npm run start`
+5. Add environment variables:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_RENDER_URL` = your Render URL
+   - `VITE_RENDER_URL` (your Render app URL)
 
-### 4. Configure Rewrites (for SPA routing)
-In Render dashboard:
-1. Go to Redirects/Rewrites
-2. Add rewrite: `/*` → `/index.html` (200)
+See `DEPLOYMENT_GUIDE.md` for detailed setup instructions.
 
-### 5. Update Supabase Auth
-1. Go to Supabase Project Settings → Auth
-2. Add your Render URL to allowed redirects:
-   - `https://your-app.onrender.com`
-   - `https://your-app.onrender.com/auth/callback`
+## 🗄️ Database Setup
 
-## Testing Checklist
+Run migrations from `supabase_migrations.sql` in the Supabase SQL Editor.
 
-- [ ] Register two accounts with email verification
-- [ ] Sign in with both accounts
-- [ ] Search for and add contact by username (with or without @)
-- [ ] Send text message between accounts
-- [ ] Send image/video attachment
-- [ ] Send voice note
-- [ ] React to message with emoji
-- [ ] Quote reply to message
-- [ ] Delete message
-- [ ] Archive conversation
-- [ ] Pin conversation
-- [ ] Mute conversation
-- [ ] Post status (text, image, video)
-- [ ] View status from other account
-- [ ] Reply to status
-- [ ] View who viewed status
-- [ ] Delete status
-- [ ] Edit profile
-- [ ] Change theme
-- [ ] Block user
-- [ ] Test on iPhone Safari (mobile keyboard, notch, home indicator)
-- [ ] Test on Android Chrome
-- [ ] Test install as PWA
-- [ ] Test offline and reconnect
+The app uses these tables:
+- `users` - User profiles and preferences
+- `conversations` - Direct messages and groups
+- `conversation_members` - Chat participants
+- `messages` - Message content and metadata
+- `message_status` - Read/delivery status
+- `statuses` - User status posts
+- `status_views` - Who viewed each status
+- `blocked_users` - Blocked accounts
+- `group_invites` - Group invite links
 
-## Configuration
+## 🔐 Security Features
 
-### App Name
-Change the app name in `src/config/app.ts`:
-```typescript
-export const APP_CONFIG = {
-  APP_NAME: 'YourAppName',
-  // ...
-}
-```
+- **Row Level Security (RLS)**: Data access controlled by policies
+- **Email Verification**: Required for account activation
+- **Secure Passwords**: Minimum length and complexity requirements
+- **Username Uniqueness**: Case-insensitive, database-enforced
+- **Private Storage**: User media files are access-controlled
+- **Blocked Users**: Can block and unblock users
 
-### Styling
-Customize theme colors in `src/styles/globals.css`:
-```css
-:root {
-  --primary: #14b8a6;
-  --accent: #06b6d4;
-  /* ... */
-}
-```
+## 📱 Mobile Optimization
 
-## Security Considerations
+- Touch-friendly UI with large tap targets
+- Prevents iOS automatic zoom on input focus
+- Respects keyboard safe areas
+- Smooth scrolling and animations
+- Fast messaging even on slow networks
+- Voice recording with microphone permissions
 
-- All data access is controlled by Supabase RLS policies
-- User email addresses are private
-- Messages and media are only visible to conversation members
-- Statuses respect visibility settings
-- Blocked users cannot access each other's content
-- All sensitive data is validated server-side
+## 🧪 Testing
 
-## Support
+### Manual Testing Checklist
 
-For issues or questions, refer to:
-- [Supabase Documentation](https://supabase.com/docs)
-- [React Documentation](https://react.dev)
-- [Vite Guide](https://vitejs.dev/guide/)
+- [ ] Sign up with new email
+- [ ] Verify email and set username
+- [ ] Edit profile photo and About
+- [ ] Sign in with existing account
+- [ ] Create direct message conversation
+- [ ] Send text messages (verify real-time)
+- [ ] Send voice note (record and play)
+- [ ] Create group chat
+- [ ] Generate and share invite link
+- [ ] Join group via link
+- [ ] Post status (text, photo, video)
+- [ ] View status and reply
+- [ ] Block/unblock user
+- [ ] Update notification settings
+- [ ] Sign out
+
+## 🐛 Troubleshooting
+
+**"Supabase credentials not configured"**
+- Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `.env`
+
+**Messages not syncing**
+- Ensure Realtime is enabled in Supabase
+- Check RLS policies allow access
+- Verify both users are conversation members
+
+**Voice notes not uploading**
+- Check `voice-notes` bucket exists in Storage
+- Allow microphone permission in browser
+- Verify file size within plan limits
+
+**Group invites broken**
+- Run `supabase_migrations.sql` to create tables
+- Ensure admin role is set on group creator
+
+## 📚 API Reference
+
+See `src/services/MessagingService.ts` for full API documentation.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please create a feature branch and submit a pull request.
+
+## 📄 License
+
+MIT - See LICENSE file for details
+
+## 📞 Support
+
+For help:
+- Check `DEPLOYMENT_GUIDE.md`
+- Review code comments
+- Check Supabase documentation
+- Open an issue on GitHub
+
+## 🗺️ Roadmap
+
+- [ ] End-to-end encryption
+- [ ] Video calls
+- [ ] Message search
+- [ ] Typing indicators
+- [ ] User presence
+- [ ] Scheduled messages
+- [ ] Message translation
+- [ ] Admin controls and moderation
+
+---
+
+**Version:** 1.0.0  
+**Last Updated:** November 29, 2024  
+**Status:** Ready for deployment

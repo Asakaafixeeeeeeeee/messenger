@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: messenger
+    runtime: node
+    region: oregon
+    plan: free
+    
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_RENDER_URL
+        value: https://messenger-jszs.onrender.com
+    
+    autoDeploy: true
+    
+    healthCheckPath: /
+    
+    staticPublicPath: dist
