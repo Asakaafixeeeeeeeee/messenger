@@ -12,6 +12,8 @@ export default function App() {
 
   useEffect(() => {
     setLoading(true);
+    let unsubscribe: (() => void) | null = null;
+
     const initAuth = async () => {
       try {
         // If Supabase is not configured, skip auth and go to app in demo mode
@@ -37,6 +39,8 @@ export default function App() {
             setUser(userData as User);
             setStep('complete');
           }
+        } else {
+          setStep('welcome');
         }
         
         // Set up auth state listener
@@ -60,9 +64,9 @@ export default function App() {
           }
         );
 
-        return () => {
-          subscription?.unsubscribe();
-        };
+        unsubscribe = () => subscription?.unsubscribe();
+        setLoading(false);
+        setMounted(true);
       } catch (error) {
         console.error('Auth error:', error);
         setLoading(false);
@@ -70,17 +74,11 @@ export default function App() {
       }
     };
 
-    const cleanup = initAuth();
-    cleanup?.then(fn => {
-      return () => {
-        if (fn) fn();
-      };
-    });
+    initAuth();
 
-    if (!supabaseConfigured) {
-      setLoading(false);
-      setMounted(true);
-    }
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, [setUser, setLoading, setStep, supabaseConfigured]);
 
   if (!mounted) {
