@@ -6,7 +6,7 @@ import ChatsPage from './ChatsPage';
 import type { User } from '../types/user';
 
 export default function App() {
-  const { user, currentStep, setUser, setLoading, setStep } = useAuthStore();
+  const { currentStep, setUser, setLoading, setStep } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
   const supabaseConfigured = APP_CONFIG.SUPABASE_URL && APP_CONFIG.SUPABASE_ANON_KEY;
@@ -108,12 +108,7 @@ export default function App() {
     );
   }
 
-  if (user && currentStep === 'complete') {
-    return <ChatsPage />;
-  }
-
-  // If running in demo mode (no Supabase), show the main app directly
-  if (!supabaseConfigured && currentStep === 'complete') {
+  if (currentStep === 'complete') {
     return <ChatsPage />;
   }
 
