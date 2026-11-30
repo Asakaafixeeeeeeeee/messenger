@@ -19,16 +19,26 @@ export const getUserProfile = async (userId: string): Promise<User | null> => {
 
 export const searchUsers = async (query: string, currentUserId: string, limit = 10): Promise<User[]> => {
   try {
-    const normalizedQuery = query.replace(/^@/, '').toLowerCase();
+    const normalizedQuery = query.replace(/^@/, '').trim().toLowerCase();
+    if (!normalizedQuery) return [];
+    
+    // Build a query that searches by username OR display_name, case-insensitive
+    // Supabase: or() takes a string with filters separated by commas
+    const searchPattern = `${normalizedQuery}%`;
     
     const { data, error } = await supabase
       .from('users')
       .select('*')
       .neq('id', currentUserId)
-      .or(`username.ilike.%${normalizedQuery}%,display_name.ilike.%${normalizedQuery}%`)
+      // Search for prefix matches in username or display_name
+      .or(`username.ilike.${searchPattern},display_name.ilike.${searchPattern}`)
       .limit(limit);
     
-    if (error) throw error;
+    if (error) {
+      console.error('Error searching users:', error);
+      return [];
+    }
+    
     return data || [];
   } catch (error) {
     console.error('Error searching users:', error);

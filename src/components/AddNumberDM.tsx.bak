@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, AlertCircle, Loader, ArrowRight } from 'lucide-react';
-import { searchUserByPhone, normalizePhoneNumber } from '../../utils/phoneService';
+import { searchUserByPhone } from '../../utils/phoneService';
 import { supabase } from '../../config/supabase';
 import '../ChatsPage.css';
 

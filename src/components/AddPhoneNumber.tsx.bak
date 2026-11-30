@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { X, AlertCircle, Loader, CheckCircle } from 'lucide-react';
 import { normalizePhoneNumber, updatePhoneNumber } from '../../utils/phoneService';
 import '../ChatsPage.css';

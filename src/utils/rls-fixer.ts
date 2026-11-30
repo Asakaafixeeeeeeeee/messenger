@@ -19,14 +19,14 @@ export async function checkAndFixRLS(supabaseUrl: string, serviceRoleKey: string
     console.log('🔧 Checking RLS configuration...');
 
     // Check if conversation_members is accessible
-    const { data: cmData, error: cmError } = await admin
+    const { error: cmError } = await admin
       .from('conversation_members')
       .select('id', { count: 'exact', head: true });
 
     console.log('conversation_members check:', cmError ? `❌ ${cmError.message}` : '✓ Accessible');
 
     // Check if conversations is accessible
-    const { data: cData, error: cError } = await admin
+    const { error: cError } = await admin
       .from('conversations')
       .select('id', { count: 'exact', head: true });
 

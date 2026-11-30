@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Plus, X, MessageSquare, Users, Mic, TrendingUp, Phone } from 'lucide-react';
 import '../ChatsPage.css';
 

@@ -62,13 +62,6 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
     }
   };
 
-  const handleRemovePhoto = () => {
-    setPhotoUrl(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
   const handleCreateGroup = async () => {
     if (!groupName.trim()) {
       setError('Please enter a group name');

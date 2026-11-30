@@ -2,13 +2,15 @@ import { create } from 'zustand';
 import { supabase } from '../config/supabase';
 import type { User } from '../types/user';
 
-export type OnboardingStep = 'welcome' | 'signup' | 'verify' | 'username' | 'profile' | 'signin' | 'complete';
+export type OnboardingStep = 'welcome' | 'signup' | 'verify' | 'username' | 'phone' | 'profile' | 'signin' | 'complete';
 
 interface OnboardingState {
   displayName?: string;
   email?: string;
   password?: string;
   username?: string;
+  phoneNumber?: string;
+  countryCode?: string;
 }
 
 interface AuthState {

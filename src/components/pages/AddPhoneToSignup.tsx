@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, AlertCircle, Loader, CheckCircle } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { normalizePhoneNumber } from '../../utils/phoneService';
 import './Auth.css';
 
