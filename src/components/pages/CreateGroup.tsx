@@ -33,18 +33,39 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
         .from('chat-media')
         .upload(filename, file);
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        // If bucket doesn't exist, allow continuing without photo
+        if (uploadError.message.includes('Bucket not found') || uploadError.message.includes('404')) {
+          console.warn('Storage bucket not configured. Group photo upload skipped.');
+          setError('Storage not configured. You can still create the group without a photo.');
+          setPhotoUrl(null);
+        } else {
+          throw uploadError;
+        }
+      } else {
+        // Get public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from('chat-media')
+          .getPublicUrl(filename);
 
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('chat-media')
-        .getPublicUrl(filename);
-
-      setPhotoUrl(publicUrl);
+        setPhotoUrl(publicUrl);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to upload photo');
+      const errMessage = err instanceof Error ? err.message : 'Failed to upload photo';
+      if (errMessage.includes('Bucket') || errMessage.includes('404')) {
+        setError('Storage bucket not found. You can create the group without a photo.');
+      } else {
+        setError(errMessage);
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 

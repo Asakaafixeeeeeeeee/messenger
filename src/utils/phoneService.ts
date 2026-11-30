@@ -1,0 +1,145 @@
+import { supabase } from '../config/supabase';
+
+export interface PhoneSearchResult {
+  id: string;
+  display_name: string;
+  username: string;
+  avatar_url?: string;
+  phone_number: string;
+}
+
+// Normalize phone number for comparison
+// Accepts: +233XXXXXXXXXX, 0XXXXXXXXXX (Ghana format)
+// Returns: normalized string for comparison
+export const normalizePhoneNumber = (phone: string, countryCode: string = 'GH'): string => {
+  // Remove all non-digit characters except +
+  let normalized = phone.replace(/[^\d+]/g, '');
+
+  // If it starts with +, it's already international format
+  if (normalized.startsWith('+')) {
+    return normalized;
+  }
+
+  // Handle Ghana local format (0XXXXXXXXXX -> +233XXXXXXXXXX)
+  if (countryCode === 'GH' && normalized.startsWith('0')) {
+    return '+233' + normalized.substring(1);
+  }
+
+  // Add country code if not present
+  const countryCodeMap: Record<string, string> = {
+    'GH': '+233',
+    'US': '+1',
+    'UK': '+44',
+    'NG': '+234',
+  };
+
+  const code = countryCodeMap[countryCode];
+  if (code && !normalized.startsWith(code)) {
+    return code + normalized;
+  }
+
+  return normalized;
+};
+
+// Search for user by phone number
+export const searchUserByPhone = async (
+  phoneNumber: string,
+  countryCode: string = 'GH'
+): Promise<PhoneSearchResult | null> => {
+  try {
+    const normalized = normalizePhoneNumber(phoneNumber, countryCode);
+
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, display_name, username, avatar_url, phone_number')
+      .eq('phone_number', normalized)
+      .eq('phone_verified', true)
+      .maybeSingle();
+
+    if (error && error.code !== 'PGRST116') {
+      // PGRST116 = no rows returned (not an error)
+      throw error;
+    }
+
+    return data as PhoneSearchResult | null;
+  } catch (error) {
+    console.error('Error searching user by phone:', error);
+    throw error;
+  }
+};
+
+// Update user's phone number and verification status
+export const updatePhoneNumber = async (
+  userId: string,
+  phoneNumber: string,
+  countryCode: string = 'GH',
+  verified: boolean = false
+): Promise<boolean> => {
+  try {
+    const normalized = normalizePhoneNumber(phoneNumber, countryCode);
+
+    // Check if phone is already verified on another account
+    if (verified) {
+      const { data: existing } = await supabase
+        .from('users')
+        .select('id')
+        .eq('phone_number', normalized)
+        .eq('phone_verified', true)
+        .eq('id', `neq.${userId}`)
+        .maybeSingle();
+
+      if (existing) {
+        throw new Error('This phone number is already linked to another account');
+      }
+    }
+
+    const { error } = await supabase
+      .from('users')
+      .update({
+        phone_number: normalized,
+        phone_verified: verified,
+        country_code: countryCode,
+        phone_added_at: new Date().toISOString(),
+      })
+      .eq('id', userId);
+
+    if (error) throw error;
+    return true;
+  } catch (error) {
+    console.error('Error updating phone number:', error);
+    throw error;
+  }
+};
+
+// Mark phone prompt as dismissed (for existing users)
+export const dismissPhonePrompt = async (userId: string): Promise<boolean> => {
+  try {
+    const { error } = await supabase
+      .from('users')
+      .update({
+        phone_prompt_dismissed: true,
+        phone_prompt_dismissed_at: new Date().toISOString(),
+      })
+      .eq('id', userId);
+
+    if (error) throw error;
+    return true;
+  } catch (error) {
+    console.error('Error dismissing phone prompt:', error);
+    throw error;
+  }
+};
+
+// Check if user should see the phone prompt
+export const shouldShowPhonePrompt = (user: any): boolean => {
+  // Show if: user exists AND no phone number AND hasn't dismissed prompt AND account is older than 1 minute
+  if (!user) return false;
+  if (user.phone_verified) return false; // Already has verified phone
+  if (user.phone_prompt_dismissed) return false; // Already dismissed
+
+  // Don't show for brand new accounts (less than 1 minute old)
+  const accountAge = Date.now() - new Date(user.created_at).getTime();
+  if (accountAge < 60000) return false;
+
+  return true;
+};

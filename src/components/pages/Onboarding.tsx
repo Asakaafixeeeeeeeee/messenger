@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { useAuthStore } from '../../stores/authStore';
 import { supabase } from '../../config/supabase';
+import { updatePhoneNumber } from '../../utils/phoneService';
 import Welcome from './Welcome';
 import CreateAccount from './CreateAccount';
 import EmailVerification from './EmailVerification';
 import ChooseUsername from './ChooseUsername';
+import AddPhoneToSignup from './AddPhoneToSignup';
 import FinishProfile from './FinishProfile';
 import SignIn from './SignIn';
 import './Auth.css';
@@ -186,10 +188,29 @@ export default function Onboarding() {
   const handleChooseUsername = async (username: string) => {
     try {
       setOnboardingData({ username });
-      setStep('profile');
+      setStep('phone');
     } catch (err) {
       throw new Error(err instanceof Error ? err.message : 'Failed to save username');
     }
+  };
+
+  const handleAddPhone = async (phoneNumber: string, countryCode: string) => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session?.user?.id) {
+        throw new Error('User not found');
+      }
+
+      await updatePhoneNumber(data.session.user.id, phoneNumber, countryCode, true);
+      setOnboardingData({ ...onboardingData, phoneNumber, countryCode });
+      setStep('profile');
+    } catch (err) {
+      throw new Error(err instanceof Error ? err.message : 'Failed to add phone number');
+    }
+  };
+
+  const handleSkipPhone = async () => {
+    setStep('profile');
   };
 
   const handleFinishProfile = async (profilePhoto?: File) => {
@@ -328,6 +349,14 @@ export default function Onboarding() {
         <ChooseUsername
           displayName={onboardingData.displayName || ''}
           onContinue={handleChooseUsername}
+        />
+      )}
+
+      {currentStep === 'phone' && (
+        <AddPhoneToSignup
+          onBack={() => setStep('username')}
+          onContinue={handleAddPhone}
+          onSkip={handleSkipPhone}
         />
       )}
 
