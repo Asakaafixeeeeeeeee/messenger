@@ -327,16 +327,81 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+/**
+ * Initialize Supabase storage buckets on startup
+ * Creates required buckets if they don't exist
+ */
+async function initializeStorage() {
+  try {
+    const { createClient } = await import('@supabase/supabase-js');
+    
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      console.log('⚠ Skipping storage initialization - Supabase credentials not configured');
+      return;
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
+    
+    const requiredBuckets = [
+      { name: 'chat-media', isPublic: true },
+      { name: 'avatars', isPublic: true },
+      { name: 'status-media', isPublic: true },
+      { name: 'voice-notes', isPublic: false },
+    ];
+
+    // List existing buckets
+    const { data: existingBuckets, error: listError } = await supabaseAdmin.storage.listBuckets();
+    if (listError) {
+      console.error('⚠ Error listing buckets:', listError.message);
+      return;
+    }
+
+    const existingBucketNames = (existingBuckets || []).map(b => b.name);
+    console.log('📦 Existing buckets:', existingBucketNames);
+
+    // Create missing buckets
+    for (const bucket of requiredBuckets) {
+      if (!existingBucketNames.includes(bucket.name)) {
+        try {
+          const { data, error } = await supabaseAdmin.storage.createBucket(bucket.name, {
+            public: bucket.isPublic,
+            fileSizeLimit: 52428800, // 50MB
+          });
+          
+          if (error) {
+            console.error(`✗ Failed to create bucket '${bucket.name}':`, error.message);
+          } else {
+            console.log(`✓ Created bucket '${bucket.name}' (public: ${bucket.isPublic})`);
+          }
+        } catch (err) {
+          console.error(`✗ Error creating bucket '${bucket.name}':`, err.message);
+        }
+      } else {
+        console.log(`✓ Bucket '${bucket.name}' already exists`);
+      }
+    }
+  } catch (err) {
+    console.error('⚠ Storage initialization error:', err.message);
+  }
+}
+
 // SPA fallback - serve index.html for all routes
 app.get('*', (req, res) => {
   res.sendFile(join(__dirname, 'dist', 'index.html'));
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`✓ Messenger app running at http://localhost:${PORT}`);
   if (resend) {
     console.log('✓ Email service (Resend) configured');
   } else {
     console.log('⚠ Email service not configured - set RESEND_API_KEY to enable');
   }
+  
+  // Initialize storage buckets on startup
+  console.log('\n📦 Initializing storage buckets...');
+  await initializeStorage();
 });
