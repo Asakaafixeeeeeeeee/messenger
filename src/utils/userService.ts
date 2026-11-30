@@ -71,15 +71,16 @@ export const updateUserProfile = async (userId: string, updates: Partial<User>):
 
 export const uploadAvatar = async (userId: string, file: File): Promise<string | null> => {
   try {
-    const fileName = `${userId}-${Date.now()}`;
+    const fileExt = file.name.split('.').pop();
+    const fileName = `profile_photos/${userId}/avatar_${Date.now()}.${fileExt}`;
     const { error } = await supabase.storage
-      .from('avatars')
+      .from('chat-media')
       .upload(fileName, file, { upsert: true });
     
     if (error) throw error;
     
     const { data: publicUrl } = supabase.storage
-      .from('avatars')
+      .from('chat-media')
       .getPublicUrl(fileName);
     
     return publicUrl.publicUrl;

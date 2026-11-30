@@ -69,8 +69,8 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
         .insert({
           type: 'group',
           name: groupName,
-          photo_url: photoUrl,
-          created_by_id: user.id,
+          avatar_url: photoUrl,
+          created_by: user.id,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
@@ -102,7 +102,7 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
               ? 'Only admins can send messages.'
               : 'Everyone can send messages.'
           }`,
-          type: 'system',
+          message_type: 'text',
           created_at: new Date().toISOString(),
         });
 

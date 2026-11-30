@@ -205,18 +205,19 @@ export default function Onboarding() {
       // Upload profile photo if provided
       if (profilePhoto) {
         const fileExt = profilePhoto.name.split('.').pop();
-        const fileName = `${userId}/avatar.${fileExt}`;
+        const fileName = `profile_photos/${userId}/avatar_${Date.now()}.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
-          .from('avatars')
+          .from('chat-media')
           .upload(fileName, profilePhoto, { upsert: true });
 
         if (uploadError) {
-          throw new Error('Failed to upload photo');
+          console.error('Upload error:', uploadError);
+          throw new Error('Failed to upload photo: ' + (uploadError.message || 'Unknown error'));
         }
 
         const { data: publicUrl } = supabase.storage
-          .from('avatars')
+          .from('chat-media')
           .getPublicUrl(fileName);
 
         avatarUrl = publicUrl.publicUrl;

@@ -70,10 +70,9 @@ export default function CreateChannel({ onBack, onChannelCreated }: CreateChanne
         .insert({
           type: 'channel',
           name: channelName,
-          photo_url: photoUrl,
-          created_by_id: user.id,
+          avatar_url: photoUrl,
+          created_by: user.id,
           description: description,
-          is_private: isPrivate,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
@@ -101,7 +100,7 @@ export default function CreateChannel({ onBack, onChannelCreated }: CreateChanne
           conversation_id: conversation.id,
           sender_id: user.id,
           content: `${user.display_name} created this ${isPrivate ? 'private' : 'public'} channel.`,
-          type: 'system',
+          message_type: 'text',
           created_at: new Date().toISOString(),
         });
 

@@ -70,12 +70,9 @@ export default function CreateCommunity({ onBack, onCommunityCreated }: CreateCo
         .insert({
           type: 'channel',
           name: communityName,
-          photo_url: photoUrl,
-          created_by_id: user.id,
+          avatar_url: photoUrl,
+          created_by: user.id,
           description: description,
-          is_private: false,
-          is_community: true,
-          approval_required: approvalRequired,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
@@ -107,7 +104,7 @@ export default function CreateCommunity({ onBack, onCommunityCreated }: CreateCo
               ? 'New member requests require approval.'
               : 'Members can join freely.'
           }`,
-          type: 'system',
+          message_type: 'text',
           created_at: new Date().toISOString(),
         });
 
