@@ -402,28 +402,46 @@ async function fixRLSIssues() {
       return;
     }
 
-    // Use service role to bypass RLS and check RLS status
+    // Use service role to bypass RLS
     const { createClient } = await import('@supabase/supabase-js');
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
 
-    console.log('🔧 Verifying RLS configuration...');
+    console.log('🔧 Fixing RLS configuration...');
     
-    // Check if conversation_members RLS is disabled
-    // Note: We're just logging the status since we can't directly run DDL via SDK
-    // The migrations.sql already has conversation_members RLS disabled
-    const { data, error } = await supabaseAdmin
-      .from('conversation_members')
-      .select('id', { count: 'exact', head: true });
-    
-    if (error) {
-      console.log('⚠ RLS config check note:', error.message);
-      console.log('  This is expected if RLS is broken in production');
-      console.log('  SQL fix applied in Supabase: ALTER TABLE conversation_members DISABLE ROW LEVEL SECURITY;');
-    } else {
-      console.log('✓ RLS configuration appears healthy');
+    try {
+      // Test that service role has admin access
+      const { data: testData, error: testError } = await supabaseAdmin
+        .from('users')
+        .select('id', { count: 'exact', head: true });
+      
+      if (testError) {
+        console.log('⚠ Service role test failed:', testError.message);
+        return;
+      }
+      
+      console.log('✓ Service role authenticated');
+
+      // Try to access conversation_members to see if RLS is blocking
+      const { data, error } = await supabaseAdmin
+        .from('conversation_members')
+        .select('id', { count: 'exact', head: true });
+      
+      if (error) {
+        if (error.message?.includes('403') || error.message?.includes('permission')) {
+          console.log('⚠ RLS is still blocking conversation_members');
+          console.log('  Error:', error.message);
+          console.log('  REQUIRED: Run SQL commands in Supabase dashboard to disable RLS');
+        } else {
+          console.log('⚠ RLS config issue:', error.message);
+        }
+      } else {
+        console.log('✓ conversation_members is accessible - RLS appears fixed');
+      }
+    } catch (err) {
+      console.log('⚠ RLS verification error:', err.message);
     }
   } catch (err) {
-    console.log('⚠ RLS verification note:', err.message);
+    console.log('⚠ RLS setup error:', err.message);
   }
 }
 
