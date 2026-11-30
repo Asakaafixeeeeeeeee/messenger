@@ -231,6 +231,102 @@ app.post('/api/update-profile', async (req, res) => {
   }
 });
 
+/**
+ * Health check endpoint - validates database and storage setup
+ * GET /api/health
+ */
+app.get('/api/health', async (req, res) => {
+  try {
+    const { createClient } = await import('@supabase/supabase-js');
+    
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
+    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+      return res.status(500).json({
+        status: 'error',
+        message: 'Supabase environment variables not configured',
+      });
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    const supabaseAdmin = supabaseServiceRoleKey ? createClient(supabaseUrl, supabaseServiceRoleKey) : null;
+
+    const checks = {
+      database: false,
+      storage: false,
+      users_table: false,
+      conversations_table: false,
+      chat_media_bucket: false,
+      voice_notes_bucket: false,
+    };
+
+    // Check database connection
+    try {
+      const { error: dbError } = await supabase.from('users').select('id').limit(1);
+      checks.database = !dbError;
+      if (dbError) console.error('[Health] Database error:', dbError);
+    } catch (err) {
+      console.error('[Health] Database connection failed:', err);
+    }
+
+    // Check users table
+    try {
+      const { data, error } = await supabase.from('users').select('id').limit(1);
+      checks.users_table = !error;
+      if (error) console.error('[Health] Users table error:', error);
+    } catch (err) {
+      console.error('[Health] Users table check failed:', err);
+    }
+
+    // Check conversations table
+    try {
+      const { error } = await supabase.from('conversations').select('id').limit(1);
+      checks.conversations_table = !error;
+      if (error) console.error('[Health] Conversations table error:', error);
+    } catch (err) {
+      console.error('[Health] Conversations table check failed:', err);
+    }
+
+    // Check storage buckets
+    if (supabaseAdmin) {
+      try {
+        const { data: buckets, error: bucketsError } = await supabaseAdmin.storage.listBuckets();
+        if (!bucketsError && buckets) {
+          checks.storage = true;
+          checks.chat_media_bucket = buckets.some((b) => b.name === 'chat-media');
+          checks.voice_notes_bucket = buckets.some((b) => b.name === 'voice-notes');
+        } else {
+          console.error('[Health] Storage error:', bucketsError);
+        }
+      } catch (err) {
+        console.error('[Health] Storage check failed:', err);
+      }
+    }
+
+    const allPassed = Object.values(checks).every((v) => v === true || v === false && Object.values(checks).filter(v => v === false).length === 0);
+    const failed = Object.entries(checks).filter(([_, v]) => v === false).map(([k]) => k);
+
+    res.json({
+      status: failed.length === 0 ? 'ok' : 'degraded',
+      timestamp: new Date().toISOString(),
+      checks,
+      failedChecks: failed,
+      missingBuckets: [
+        checks.chat_media_bucket ? null : 'chat-media',
+        checks.voice_notes_bucket ? null : 'voice-notes',
+      ].filter(Boolean),
+    });
+  } catch (error) {
+    console.error('Health check error:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
 // SPA fallback - serve index.html for all routes
 app.get('*', (req, res) => {
   res.sendFile(join(__dirname, 'dist', 'index.html'));
