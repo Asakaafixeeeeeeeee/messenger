@@ -730,7 +730,7 @@ export default function ChatsPage() {
         <div className="chats-header">
           <div className="header-top">
             <h1 className="chats-title">Chats</h1>
-            <button className="new-chat-btn" onClick={() => setSearchQuery('')} title="Start new chat">
+            <button className="new-chat-btn" onClick={() => setCurrentView('tools')} title="New chat or group">
               <Plus size={24} />
             </button>
           </div>
