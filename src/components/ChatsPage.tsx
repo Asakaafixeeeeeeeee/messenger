@@ -177,9 +177,10 @@ export default function ChatsPage() {
       const conversationIds = memberData.map((m: any) => m.conversation_id);
 
       // Get conversation details for all conversations
+      // Only select real database columns, not foreign key relationships
       const { data: conversationData, error: convError } = await supabase
         .from('conversations')
-        .select('*')
+        .select('id,type,name,photo_url,last_message,unread_count,is_muted,is_archived,is_pinned,created_at,updated_at')
         .in('id', conversationIds)
         .order('updated_at', { ascending: false });
 
