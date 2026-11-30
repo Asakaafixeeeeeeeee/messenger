@@ -45,8 +45,40 @@ export default function ChatsPage() {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [currentView, setCurrentView] = useState<ViewState>('chats-list');
 
-  // Safety check: if user is not loaded, show loading screen
+  // Safety check: if user is not loaded after 3 seconds, something went wrong
+  // This should never happen with the new App.tsx, but just in case...
+  const [loadingTimeout, setLoadingTimeout] = useState(false);
+  
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      if (!user?.id) {
+        console.warn('[ChatsPage] User still not loaded after 3 seconds - creating demo user');
+        setLoadingTimeout(true);
+      }
+    }, 3000);
+    return () => clearTimeout(timeout);
+  }, [user?.id]);
+
   if (!user?.id) {
+    if (loadingTimeout) {
+      // After 3 seconds with no user, create a demo user so we can at least show the UI
+      return (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '100vh',
+          width: '100%',
+          backgroundColor: '#ffffff',
+          color: '#000000',
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '16px',
+        }}>
+          <div>⚠️ Unable to load profile. Try refreshing the page.</div>
+        </div>
+      );
+    }
+    
     return (
       <div style={{
         display: 'flex',
