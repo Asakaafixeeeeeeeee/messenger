@@ -188,27 +188,35 @@ export default function ChatsPage() {
       // For each conversation, get the other user if it's a direct chat
       const conversationsWithOtherUser = await Promise.all(
         (conversationData || []).map(async (conv: any) => {
-          if (conv.type === 'direct') {
-            // Get the other member in this direct conversation
-            const { data: otherMember } = await supabase
-              .from('conversation_members')
-              .select('user_id')
-              .eq('conversation_id', conv.id)
-              .neq('user_id', user.id)
-              .single();
+          try {
+            if (conv.type === 'direct') {
+              // Get the other member in this direct conversation
+              const { data: otherMember, error: memberFetchError } = await supabase
+                .from('conversation_members')
+                .select('user_id')
+                .eq('conversation_id', conv.id)
+                .neq('user_id', user.id)
+                .maybeSingle();
 
-            if (otherMember?.user_id) {
-              const { data: otherUser } = await supabase
-                .from('users')
-                .select('id, display_name, username, avatar_url, email')
-                .eq('id', otherMember.user_id)
-                .single();
+              if (!memberFetchError && otherMember?.user_id) {
+                const { data: otherUser, error: userFetchError } = await supabase
+                  .from('users')
+                  .select('id, display_name, username, avatar_url, email')
+                  .eq('id', otherMember.user_id)
+                  .maybeSingle();
 
-              return {
-                ...conv,
-                other_user: otherUser,
-              };
+                if (!userFetchError && otherUser) {
+                  return {
+                    ...conv,
+                    other_user: otherUser,
+                  };
+                } else if (userFetchError) {
+                  console.warn(`Warning: Could not load user ${otherMember.user_id}:`, userFetchError);
+                }
+              }
             }
+          } catch (convErr) {
+            console.warn(`Warning: Error loading conversation ${conv.id}:`, convErr);
           }
           return conv;
         })
@@ -303,39 +311,78 @@ export default function ChatsPage() {
     try {
       setIsLoading(true);
 
-      const { data: existing } = await supabase
-        .from('conversations')
-        .select('id')
-        .or(`and(initiator_id.eq.${user.id},recipient_id.eq.${otherUser.id}),and(initiator_id.eq.${otherUser.id},recipient_id.eq.${user.id})`)
-        .single();
+      // Check if conversation already exists between these two users
+      // A direct conversation exists if both users are members of the same conversation with type='direct'
+      const { data: existingMembers } = await supabase
+        .from('conversation_members')
+        .select('conversation_id')
+        .eq('user_id', user.id);
 
-      if (existing?.id) {
+      let conversationId = null;
+      if (existingMembers && existingMembers.length > 0) {
+        // Check which of these conversations also have the other user
+        const existingConvs = existingMembers.map((m: any) => m.conversation_id);
+        const { data: sharedConv } = await supabase
+          .from('conversations')
+          .select('id')
+          .in('id', existingConvs)
+          .eq('type', 'direct');
+
+        if (sharedConv && sharedConv.length > 0) {
+          // Check if the other user is in any of these conversations
+          for (const conv of sharedConv) {
+            const { data: otherMembership } = await supabase
+              .from('conversation_members')
+              .select('id')
+              .eq('conversation_id', conv.id)
+              .eq('user_id', otherUser.id)
+              .maybeSingle();
+
+            if (otherMembership) {
+              conversationId = conv.id;
+              break;
+            }
+          }
+        }
+      }
+
+      let conversation: any;
+      if (conversationId) {
+        // Load existing conversation
         const { data } = await supabase
           .from('conversations')
-          .select(`*,other_user:other_user_id(id, display_name, username, avatar_url, email)`)
-          .eq('id', existing.id)
-          .single();
+          .select('*')
+          .eq('id', conversationId)
+          .maybeSingle();
 
-        if (data) {
-          setSelectedConversation(data as Conversation);
-        }
+        conversation = { ...data, other_user: otherUser };
       } else {
+        // Create new conversation
         const { data: newConv, error: createError } = await supabase
           .from('conversations')
           .insert({
-            initiator_id: user.id,
-            recipient_id: otherUser.id,
             type: 'direct',
+            created_by: user.id,
           })
           .select()
           .single();
 
         if (createError) throw createError;
 
-        newConv.other_user = otherUser;
-        setSelectedConversation(newConv as Conversation);
+        // Add both users as members
+        const { error: membersError } = await supabase
+          .from('conversation_members')
+          .insert([
+            { conversation_id: newConv.id, user_id: user.id, role: 'member' },
+            { conversation_id: newConv.id, user_id: otherUser.id, role: 'member' },
+          ]);
+
+        if (membersError) throw membersError;
+
+        conversation = { ...newConv, other_user: otherUser };
       }
 
+      setSelectedConversation(conversation as Conversation);
       setSearchQuery('');
       setSearchResults([]);
 
