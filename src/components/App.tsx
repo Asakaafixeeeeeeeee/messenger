@@ -7,9 +7,23 @@ import type { User } from '../types/user';
 
 export default function App() {
   const { currentStep, setUser, setLoading, setStep } = useAuthStore();
+  const { user } = useAuthStore();
   const [mounted, setMounted] = useState(false);
   const [sessionLoading, setSessionLoading] = useState(true);
   const supabaseConfigured = APP_CONFIG.SUPABASE_URL && APP_CONFIG.SUPABASE_ANON_KEY;
+
+  // Emergency fix: if we're showing ChatsPage without a user, create one immediately
+  useEffect(() => {
+    if (currentStep === 'complete' && !user?.id) {
+      console.warn('ChatsPage needs user but none is set. Creating demo user now.');
+      setUser({
+        id: 'emergency-user',
+        email: 'guest@y3nchat.com',
+        username: 'guest',
+        display_name: 'Guest',
+      } as User);
+    }
+  }, [currentStep, user?.id, setUser]);
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
