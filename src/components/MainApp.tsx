@@ -4,7 +4,7 @@ import { useAuthStore } from '../stores/authStore';
 import './MainApp.css';
 
 type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'calls' | 'tools' | 'settings' | 'new-chat' | 'group-info';
-type ModalState = null | 'new-chat' | 'new-group' | 'edit-profile' | 'recording' | 'status-create';
+type ModalState = null | 'new-chat' | 'new-group' | 'new-channel' | 'new-community' | 'edit-profile' | 'recording' | 'status-create';
 
 const DEMO_CONVERSATIONS = [
   {
@@ -638,14 +638,14 @@ export default function MainApp() {
             <h3>New Group</h3>
             <p>Create a group chat</p>
           </div>
-          <div className="tool-item">
+          <div className="tool-item" onClick={() => setModal('new-channel')}>
             <div className="tool-icon">
               <Zap size={32} />
             </div>
             <h3>New Channel</h3>
             <p>Create a broadcast channel</p>
           </div>
-          <div className="tool-item">
+          <div className="tool-item" onClick={() => setModal('new-community')}>
             <div className="tool-icon">
               <MessageSquare size={32} />
             </div>
