@@ -16,6 +16,8 @@
 
 .mobile-chats-container,
 .mobile-updates-container,
+.mobile-tools-container,
+.mobile-calls-container,
 .mobile-settings-container,
 .mobile-chat-detail-container {
   display: flex;
@@ -766,6 +768,91 @@
   justify-content: center;
   border: none;
   border-top: none;
+}
+
+/* ========================================
+   TOOLS VIEW - Groups/Channels
+   ======================================== */
+.tools-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.tool-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 16px;
+  background-color: var(--bg-secondary);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s;
+  border: 1px solid var(--border);
+}
+
+.tool-item:active {
+  transform: scale(0.98);
+  background-color: var(--bg-tertiary);
+}
+
+.tool-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  background: linear-gradient(135deg, var(--primary), #06b6d4);
+  border-radius: 50%;
+  color: white;
+}
+
+.tool-item h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.tool-item p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+  text-align: center;
+}
+
+/* ========================================
+   CALLS VIEW
+   ======================================== */
+.calls-empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--text-secondary);
+}
+
+.calls-empty-state svg {
+  opacity: 0.3;
+}
+
+.calls-empty-state h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.calls-empty-state p {
+  font-size: 14px;
+  margin: 0;
+}
 }
 
 .bottom-nav.floating-nav .nav-btn.active {

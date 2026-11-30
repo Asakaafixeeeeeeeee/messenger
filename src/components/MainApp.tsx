@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play, MessageSquare, TrendingUp, Zap, Cog } from 'lucide-react';
+import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play, MessageSquare, TrendingUp, Zap, Cog, Phone, Wrench } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import './MainApp.css';
 
-type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'new-chat' | 'group-info';
+type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'calls' | 'tools' | 'settings' | 'new-chat' | 'group-info';
 type ModalState = null | 'new-chat' | 'new-group' | 'edit-profile' | 'recording' | 'status-create';
 
 const DEMO_CONVERSATIONS = [
@@ -255,7 +255,7 @@ export default function MainApp() {
         </div>
 
         <div className="bottom-nav floating-nav">
-          <button className="nav-btn active" title="Chats">
+          <button className="nav-btn active" onClick={() => setCurrentView('chats-list')} title="Chats">
             <MessageSquare size={24} />
             <span>Chats</span>
             <span className="unread-indicator">2</span>
@@ -264,12 +264,12 @@ export default function MainApp() {
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="nav-btn" title="Tools">
-            <Zap size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('tools')} title="Tools">
+            <Wrench size={24} />
             <span>Tools</span>
           </button>
-          <button className="nav-btn" title="Calls">
-            <Play size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
             <span>Calls</span>
             <span className="unread-indicator">1</span>
           </button>
@@ -494,12 +494,12 @@ export default function MainApp() {
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="nav-btn" title="Tools">
-            <Zap size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('tools')} title="Tools">
+            <Wrench size={24} />
             <span>Tools</span>
           </button>
-          <button className="nav-btn" title="Calls">
-            <Play size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
             <span>Calls</span>
           </button>
           <button className="nav-btn" onClick={() => setCurrentView('settings')} title="Settings">
@@ -569,16 +569,16 @@ export default function MainApp() {
             <MessageSquare size={24} />
             <span>Chats</span>
           </button>
-          <button className="nav-btn active" title="Updates">
+          <button className="nav-btn active" onClick={() => setCurrentView('updates')} title="Updates">
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="nav-btn" title="Tools">
-            <Zap size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('tools')} title="Tools">
+            <Wrench size={24} />
             <span>Tools</span>
           </button>
-          <button className="nav-btn" title="Calls">
-            <Play size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
             <span>Calls</span>
           </button>
           <button className="nav-btn" onClick={() => setCurrentView('settings')} title="Settings">
@@ -619,6 +619,103 @@ export default function MainApp() {
             </div>
           </div>
         )}
+      </div>
+    );
+  }
+
+  // ============ MOBILE: Tools (Groups/Channels) View ============
+  if (isMobile && currentView === 'tools') {
+    return (
+      <div className="mobile-tools-container safe-area">
+        <div className="mobile-header">
+          <h1>Tools</h1>
+        </div>
+        <div className="tools-content">
+          <div className="tool-item" onClick={() => setModal('new-group')}>
+            <div className="tool-icon">
+              <Plus size={32} />
+            </div>
+            <h3>New Group</h3>
+            <p>Create a group chat</p>
+          </div>
+          <div className="tool-item">
+            <div className="tool-icon">
+              <Zap size={32} />
+            </div>
+            <h3>New Channel</h3>
+            <p>Create a broadcast channel</p>
+          </div>
+          <div className="tool-item">
+            <div className="tool-icon">
+              <MessageSquare size={32} />
+            </div>
+            <h3>New Community</h3>
+            <p>Create a community</p>
+          </div>
+        </div>
+        <div className="bottom-nav floating-nav">
+          <button className="nav-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="nav-btn active" onClick={() => setCurrentView('tools')} title="Tools">
+            <Wrench size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============ MOBILE: Calls View ============
+  if (isMobile && currentView === 'calls') {
+    return (
+      <div className="mobile-calls-container safe-area">
+        <div className="mobile-header">
+          <h1>Calls</h1>
+          <button className="new-chat-btn" title="Start a call">
+            <Plus size={24} />
+          </button>
+        </div>
+        <div className="calls-empty-state">
+          <Phone size={64} />
+          <h2>No recent calls</h2>
+          <p>Start a call to begin</p>
+        </div>
+        <div className="bottom-nav floating-nav">
+          <button className="nav-btn" onClick={() => setCurrentView('chats-list')} title="Chats">
+            <MessageSquare size={24} />
+            <span>Chats</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('updates')} title="Updates">
+            <TrendingUp size={24} />
+            <span>Updates</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('tools')} title="Tools">
+            <Wrench size={24} />
+            <span>Tools</span>
+          </button>
+          <button className="nav-btn active" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
+            <span>Calls</span>
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('settings')} title="Settings">
+            <Cog size={24} />
+            <span>Settings</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -779,15 +876,15 @@ export default function MainApp() {
             <TrendingUp size={24} />
             <span>Updates</span>
           </button>
-          <button className="nav-btn" title="Tools">
-            <Zap size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('tools')} title="Tools">
+            <Wrench size={24} />
             <span>Tools</span>
           </button>
-          <button className="nav-btn" title="Calls">
-            <Play size={24} />
+          <button className="nav-btn" onClick={() => setCurrentView('calls')} title="Calls">
+            <Phone size={24} />
             <span>Calls</span>
           </button>
-          <button className="nav-btn active" title="Settings">
+          <button className="nav-btn active" onClick={() => setCurrentView('settings')} title="Settings">
             <Cog size={24} />
             <span>Settings</span>
           </button>
@@ -850,9 +947,15 @@ export default function MainApp() {
         </div>
 
         <div className="bottom-nav">
-          <button className="nav-btn active">Chats</button>
+          <button className="nav-btn active" onClick={() => setCurrentView('chats-list')}>Chats</button>
           <button className="nav-btn" onClick={() => setCurrentView('updates')}>
             Updates
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('tools')}>
+            Tools
+          </button>
+          <button className="nav-btn" onClick={() => setCurrentView('calls')}>
+            Calls
           </button>
           <button className="nav-btn" onClick={() => setCurrentView('settings')}>
             Settings

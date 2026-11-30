@@ -13,6 +13,7 @@ export default function App() {
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     const initAuth = async () => {
       try {
@@ -26,6 +27,13 @@ export default function App() {
         }
 
         const { supabase } = await import('../config/supabase');
+        
+        // Set a timeout to prevent hanging
+        timeoutId = setTimeout(() => {
+          console.warn('Auth initialization timeout. Proceeding with available session.');
+          setSessionLoading(false);
+          setMounted(true);
+        }, 8000);
         
         // Try to restore session from browser storage
         const { data: { session } } = await supabase.auth.getSession();
@@ -79,6 +87,12 @@ export default function App() {
         unsubscribe = () => subscription?.unsubscribe();
         setSessionLoading(false);
         setMounted(true);
+        
+        // Clear timeout if auth completes successfully
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
       } catch (error) {
         console.error('Auth error:', error);
         setSessionLoading(false);
@@ -90,6 +104,7 @@ export default function App() {
 
     return () => {
       if (unsubscribe) unsubscribe();
+      if (timeoutId) clearTimeout(timeoutId);
     };
   }, [setUser, setLoading, setStep, supabaseConfigured]);
 
