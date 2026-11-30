@@ -31,23 +31,68 @@ export default function App() {
 
         const { supabase } = await import('../config/supabase');
         
-        // Race between session fetch and timeout
-        const sessionPromise = supabase.auth.getSession();
-        const timeoutPromise = new Promise(resolve => 
-          setTimeout(() => {
-            console.warn('Auth initialization timeout. Proceeding without full profile load.');
-            resolve(null);
-          }, 2000)
-        );
+        // Set a 1.5 second hard limit for initial load
+        let loadCompleted = false;
+        const timer = setTimeout(() => {
+          if (!loadCompleted && !completed) {
+            console.warn('Auth initialization timeout. Showing app immediately.');
+            completed = true;
+            loadCompleted = true;
+            setSessionLoading(false);
+            setMounted(true);
+            setStep('complete');
+          }
+        }, 1500);
 
-        const result = await Promise.race([sessionPromise, timeoutPromise]);
-        
-        if (!completed) {
-          completed = true;
+        try {
+          // Try to get session, but don't wait too long
+          const { data: { session } } = await supabase.auth.getSession();
           
-          if (result && 'data' in result) {
-            const session = (result as any).data?.session;
+          if (!loadCompleted) {
+            clearTimeout(timer);
+            loadCompleted = true;
             
+            if (session?.user) {
+              // Load user profile in the background
+              supabase
+                .from('users')
+                .select('*')
+                .eq('id', session.user.id)
+                .single()
+                .then(({ data: userData }: any) => {
+                  if (userData) {
+                    setUser(userData as User);
+                  }
+                })
+                .catch((error: any) => {
+                  console.warn('Could not load user profile:', error);
+                });
+            }
+            
+            if (!completed) {
+              completed = true;
+              setSessionLoading(false);
+              setMounted(true);
+              setStep('complete');
+            }
+          }
+        } catch (error) {
+          if (!loadCompleted) {
+            clearTimeout(timer);
+            loadCompleted = true;
+            console.warn('Session fetch error:', error);
+            if (!completed) {
+              completed = true;
+              setSessionLoading(false);
+              setMounted(true);
+              setStep('complete');
+            }
+          }
+        }
+        
+        // Set up auth state listener for future changes (non-blocking)
+        const { data: { subscription } } = await supabase.auth.onAuthStateChange(
+          async (_event: any, session: any) => {
             if (session?.user) {
               try {
                 const { data: userData } = await supabase
@@ -58,47 +103,21 @@ export default function App() {
                 
                 if (userData) {
                   setUser(userData as User);
+                  setStep('complete');
                 }
               } catch (error) {
-                console.warn('Could not load user profile, proceeding anyway:', error);
+                console.warn('Could not load user profile:', error);
               }
+            } else {
+              setUser(null);
+              setStep('welcome');
             }
           }
-          
-          // Set up auth state listener for future changes
-          const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            async (_event: any, session: any) => {
-              if (session?.user) {
-                try {
-                  const { data: userData } = await supabase
-                    .from('users')
-                    .select('*')
-                    .eq('id', session.user.id)
-                    .single();
-                  
-                  if (userData) {
-                    setUser(userData as User);
-                    setStep('complete');
-                  }
-                } catch (error) {
-                  console.warn('Could not load user profile:', error);
-                }
-              } else {
-                setUser(null);
-                setStep('welcome');
-              }
-            }
-          );
+        );
 
-          unsubscribe = () => subscription?.unsubscribe();
-          
-          // Always mark as loaded and mounted
-          setSessionLoading(false);
-          setMounted(true);
-          setStep('complete');
-        }
+        unsubscribe = () => subscription?.unsubscribe();
       } catch (error) {
-        console.error('Auth error:', error);
+        console.error('Auth initialization error:', error);
         if (!completed) {
           completed = true;
           setSessionLoading(false);
