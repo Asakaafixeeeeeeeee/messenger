@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play, MessageSquare, TrendingUp, Zap, Cog, Phone, Wrench } from 'lucide-react';
+import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play, MessageSquare, TrendingUp, Zap, Cog, Phone, Wrench, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
+import { supabase } from '../config/supabase';
 import './MainApp.css';
 
 type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'calls' | 'tools' | 'settings' | 'new-chat' | 'group-info';
@@ -53,11 +54,18 @@ export default function MainApp() {
   const [groupName, setGroupName] = useState('');
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [statusCaption, setStatusCaption] = useState('');
+  const [statusMediaFile, setStatusMediaFile] = useState<File | null>(null);
+  const [statusMediaPreview, setStatusMediaPreview] = useState<string | null>(null);
+  const [statusMediaType, setStatusMediaType] = useState<'photo' | 'video' | null>(null);
   const [myStatuses, setMyStatuses] = useState<any[]>([]);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploadingStatus, setIsUploadingStatus] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioDataRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+  const statusFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Handle window resize for mobile detection
   useEffect(() => {
@@ -174,20 +182,126 @@ export default function MainApp() {
     }
   };
 
-  const handleAddStatus = () => {
-    if (!statusCaption.trim()) return;
+  const handleStatusMediaSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    const newStatus = {
-      id: `status-${Date.now()}`,
-      content: statusCaption,
-      created_at: new Date().toISOString(),
-      views: [],
-      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-    };
+    const isVideo = file.type.startsWith('video/');
+    const isPhoto = file.type.startsWith('image/');
 
-    setMyStatuses([...myStatuses, newStatus]);
-    setStatusCaption('');
-    setModal(null);
+    if (!isVideo && !isPhoto) {
+      setUploadError('Please select a valid photo or video file');
+      return;
+    }
+
+    if (isVideo) {
+      const video = document.createElement('video');
+      video.onloadedmetadata = () => {
+        const duration = video.duration;
+        const durationMinutes = duration / 60;
+        
+        if (durationMinutes > 30) {
+          setUploadError('Video must be 30 minutes or less');
+          return;
+        }
+        
+        setStatusMediaFile(file);
+        setStatusMediaType('video');
+        setStatusMediaPreview(URL.createObjectURL(file));
+        setUploadError(null);
+      };
+      video.src = URL.createObjectURL(file);
+    } else {
+      setStatusMediaFile(file);
+      setStatusMediaType('photo');
+      setStatusMediaPreview(URL.createObjectURL(file));
+      setUploadError(null);
+    }
+  };
+
+  const handleAddStatus = async () => {
+    if (!statusCaption.trim() && !statusMediaFile) {
+      setUploadError('Please add a caption or select a media file');
+      return;
+    }
+
+    if (!user?.id) {
+      setUploadError('User not authenticated');
+      return;
+    }
+
+    setIsUploadingStatus(true);
+    setUploadProgress(0);
+    setUploadError(null);
+
+    try {
+      let mediaUrl: string | null = null;
+      let videoDuration: number | null = null;
+
+      if (statusMediaFile) {
+        const fileExt = statusMediaFile.name.split('.').pop();
+        const fileName = `status-${user.id}-${Date.now()}.${fileExt}`;
+        const bucket = statusMediaType === 'video' ? 'chat-media' : 'chat-media';
+
+        const { error } = await supabase.storage
+          .from(bucket)
+          .upload(`statuses/${fileName}`, statusMediaFile, {
+            cacheControl: '3600',
+            upsert: false,
+          });
+
+        if (error) {
+          throw new Error(`Upload failed: ${error.message}`);
+        }
+
+        const { data: publicData } = supabase.storage
+          .from(bucket)
+          .getPublicUrl(`statuses/${fileName}`);
+
+        mediaUrl = publicData.publicUrl;
+
+        if (statusMediaType === 'video') {
+          const video = document.createElement('video');
+          video.onloadedmetadata = () => {
+            videoDuration = Math.round(video.duration);
+          };
+          video.src = URL.createObjectURL(statusMediaFile);
+        }
+
+        setUploadProgress(100);
+      }
+
+      const newStatus = {
+        id: `status-${Date.now()}`,
+        user_id: user.id,
+        content: statusCaption,
+        media_url: mediaUrl,
+        media_type: statusMediaType,
+        video_duration: videoDuration,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        views: [],
+      };
+
+      setMyStatuses([...myStatuses, newStatus]);
+      setStatusCaption('');
+      setStatusMediaFile(null);
+      setStatusMediaPreview(null);
+      setStatusMediaType(null);
+      setUploadProgress(0);
+      setModal(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to upload status';
+      setUploadError(message);
+      console.error('Status upload error:', err);
+    } finally {
+      setIsUploadingStatus(false);
+    }
+  };
+
+  const handleRetryStatusUpload = () => {
+    setUploadError(null);
+    handleAddStatus();
   };
 
   const handleLogout = async () => {
@@ -600,13 +714,30 @@ export default function MainApp() {
           {myStatuses.map((status) => (
             <div key={status.id} className="status-item">
               <div className="status-avatar">
-                <div className="avatar-placeholder">
-                  {user?.display_name?.charAt(0).toUpperCase() || 'U'}
-                </div>
+                {user?.avatar_url ? (
+                  <img src={user.avatar_url} alt={user.display_name || 'You'} />
+                ) : (
+                  <div className="avatar-placeholder">
+                    {user?.display_name?.charAt(0).toUpperCase() || 'U'}
+                  </div>
+                )}
               </div>
               <div className="status-info">
                 <h3>Your Status</h3>
                 <p>{new Date(status.created_at).toLocaleTimeString()}</p>
+                {status.media_url && (
+                  <div className="status-media-preview">
+                    {status.media_type === 'photo' && (
+                      <img src={status.media_url} alt="Status" className="status-thumbnail" />
+                    )}
+                    {status.media_type === 'video' && (
+                      <div className="video-thumbnail">
+                        <video src={status.media_url} />
+                        <Play size={32} className="play-overlay" />
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -648,7 +779,7 @@ export default function MainApp() {
         {/* Status Create Modal */}
         {modal === 'status-create' && (
           <div className="modal-overlay" onClick={() => setModal(null)}>
-            <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal status-modal" onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
                 <h2>Add Status</h2>
                 <button onClick={() => setModal(null)}>
@@ -661,18 +792,96 @@ export default function MainApp() {
                   value={statusCaption}
                   onChange={(e) => setStatusCaption(e.target.value)}
                   className="status-textarea"
+                  disabled={isUploadingStatus}
                 />
-                <select className="form-input">
+
+                {statusMediaPreview && statusMediaType === 'photo' && (
+                  <div className="status-preview photo-preview">
+                    <img src={statusMediaPreview} alt="Status preview" />
+                    <button
+                      className="remove-media-btn"
+                      onClick={() => {
+                        setStatusMediaFile(null);
+                        setStatusMediaPreview(null);
+                        setStatusMediaType(null);
+                      }}
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                )}
+
+                {statusMediaPreview && statusMediaType === 'video' && (
+                  <div className="status-preview video-preview">
+                    <video src={statusMediaPreview} controls />
+                    <button
+                      className="remove-media-btn"
+                      onClick={() => {
+                        setStatusMediaFile(null);
+                        setStatusMediaPreview(null);
+                        setStatusMediaType(null);
+                      }}
+                    >
+                      <X size={20} />
+                    </button>
+                  </div>
+                )}
+
+                <div className="file-input-wrapper">
+                  <input
+                    type="file"
+                    ref={statusFileInputRef}
+                    onChange={handleStatusMediaSelect}
+                    accept="image/*,video/*"
+                    className="hidden-file-input"
+                    disabled={isUploadingStatus}
+                  />
+                  <button
+                    className="file-select-btn"
+                    onClick={() => statusFileInputRef.current?.click()}
+                    disabled={isUploadingStatus}
+                  >
+                    <Paperclip size={18} />
+                    <span>{statusMediaFile ? 'Change media' : 'Add photo/video'}</span>
+                  </button>
+                </div>
+
+                {isUploadingStatus && (
+                  <div className="upload-progress">
+                    <div className="progress-bar">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                    <span className="progress-text">Uploading... {uploadProgress}%</span>
+                  </div>
+                )}
+
+                {uploadError && (
+                  <div className="error-message">
+                    <AlertCircle size={18} />
+                    <span>{uploadError}</span>
+                    <button
+                      className="retry-btn"
+                      onClick={handleRetryStatusUpload}
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                <select className="form-input" disabled={isUploadingStatus}>
                   <option>Visible to everyone</option>
                   <option>Visible to contacts only</option>
                 </select>
               </div>
               <button
                 className="modal-action"
-                disabled={!statusCaption.trim()}
+                disabled={(!statusCaption.trim() && !statusMediaFile) || isUploadingStatus}
                 onClick={handleAddStatus}
               >
-                Post Status
+                {isUploadingStatus ? 'Uploading...' : 'Post Status'}
               </button>
             </div>
           </div>
