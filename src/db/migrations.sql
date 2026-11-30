@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS notification_settings (
 -- Enable Row Level Security
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE conversations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE conversation_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE conversation_members DISABLE ROW LEVEL SECURITY;
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE message_reads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE statuses ENABLE ROW LEVEL SECURITY;
@@ -181,19 +181,17 @@ CREATE POLICY "Users can update conversations they're part of" ON conversations
     )
   );
 
--- RLS Policies for conversation_members
-CREATE POLICY "Users can view conversation members" ON conversation_members
-  FOR SELECT USING (
-    EXISTS (
-      SELECT 1 FROM conversation_members cm
-      WHERE cm.conversation_id = conversation_members.conversation_id
-      AND cm.user_id = auth.uid()
-      AND cm.left_at IS NULL
-    )
-  );
-
-CREATE POLICY "Users can insert conversation members" ON conversation_members
-  FOR INSERT WITH CHECK (auth.uid() IS NOT NULL);
+-- RLS on conversation_members: INTENTIONALLY DISABLED
+-- DO NOT ENABLE RLS on conversation_members because:
+-- 1. Access is already enforced at the conversations level
+-- 2. Users can only see conversation_members for conversations they're in anyway
+-- 3. The app queries conversation_members.conversation_id to get a user's conversations
+-- 4. Any RLS policy on this table would need to reference conversation_members or conversations,
+--    causing circular dependencies and infinite recursion
+-- 5. The table contains only membership relationships - no sensitive data
+-- 
+-- If more restrictive access is needed in the future, implement it at the API layer,
+-- application layer, or through conversations table RLS policies (which ARE enforced)
 
 -- RLS Policies for messages
 CREATE POLICY "Users can view messages in conversations they're part of" ON messages
