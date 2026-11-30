@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { APP_CONFIG } from '../config/app';
 import { useAuthStore } from '../stores/authStore';
 import Onboarding from './pages/Onboarding';
@@ -14,10 +14,9 @@ import type { User } from '../types/user';
 export default function App() {
   const { currentStep, setUser, setStep } = useAuthStore();
   const { user } = useAuthStore();
-  const emergencyUserCreatedRef = useRef(false);
 
   // Log build timestamp to console
-  console.log('[Y3NCHAT] Build: 2026-11-30 04:35:00 UTC - Bulletproof Init v2.1');
+  console.log('[Y3NCHAT] Build: 2026-11-30 05:00:00 UTC - Debug version');
 
   // On first mount, initialize auth immediately
   useEffect(() => {
@@ -25,9 +24,11 @@ export default function App() {
       try {
         const supabaseConfigured = APP_CONFIG.SUPABASE_URL && APP_CONFIG.SUPABASE_ANON_KEY;
         
+        console.log('[Auth] Supabase configured:', supabaseConfigured);
+        
         if (!supabaseConfigured) {
           // No Supabase config - use demo mode
-          console.log('Supabase not configured. Using demo user.');
+          console.log('[Auth] Supabase not configured. Using demo user.');
           setUser({
             id: 'demo-user-' + Date.now(),
             email: 'demo@y3nchat.com',
@@ -38,86 +39,51 @@ export default function App() {
           return;
         }
 
-        // Try to load actual session, but with a hard 2-second timeout
+        // Try to get the current session
         const supabase = (await import('../config/supabase')).supabase;
         
-        // Create a promise that resolves after 2 seconds
-        const timeoutPromise = new Promise(resolve => setTimeout(resolve, 2000));
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
-        // Race against the timeout
-        const sessionPromise = supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+        console.log('[Auth] getSession result:', { hasSession: !!session, error: sessionError });
         
-        const result = await Promise.race([sessionPromise, timeoutPromise]);
-        
-        // If we got a result with session data, use it
-        if (result && typeof result === 'object' && 'data' in result) {
-          const session = (result as any).data?.session;
-          if (session?.user) {
-            // Set a temporary user immediately from auth data
-            setUser({
-              id: session.user.id,
-              email: session.user.email || '',
-              username: 'user-' + session.user.id.slice(0, 8),
-              display_name: session.user.user_metadata?.display_name || 'User',
-            } as User);
-            setStep('complete');
-            
-            // Try to load full user profile in background
-            supabase
-              .from('users')
-              .select('*')
-              .eq('id', session.user.id)
-              .single()
-              .then(({ data }: any) => {
-                if (data) {
-                  // Update with full profile if available
-                  setUser(data as User);
-                }
-              })
-              .catch(() => {
-                // Profile load failed - keep the temporary user
-                console.log('Profile load failed, using temporary user');
-              });
-            
-            return;
-          }
+        if (session?.user) {
+          console.log('[Auth] Found session for user:', session.user.id);
+          // Set a temporary user immediately from auth data
+          setUser({
+            id: session.user.id,
+            email: session.user.email || '',
+            username: 'user-' + session.user.id.slice(0, 8),
+            display_name: session.user.user_metadata?.display_name || 'User',
+          } as User);
+          setStep('complete');
+          
+          // Try to load full user profile in background
+          supabase
+            .from('users')
+            .select('*')
+            .eq('id', session.user.id)
+            .single()
+            .then(({ data }: any) => {
+              console.log('[Auth] Profile load result:', { hasData: !!data });
+              if (data) {
+                // Update with full profile if available
+                setUser(data as User);
+              }
+            })
+            .catch((err: any) => {
+              // Profile load failed - keep the temporary user
+              console.log('[Auth] Profile load failed:', err.message);
+            });
+          
+          return;
         }
         
-        // No session or timeout - check auth state listener
-        const { data } = await supabase.auth.onAuthStateChange(async (_event: any, session: any) => {
-          if (session?.user) {
-            try {
-              const { data: userData } = await supabase
-                .from('users')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
-              
-              if (userData) {
-                setUser(userData as User);
-              }
-            } catch {
-              setUser({
-                id: session.user.id,
-                email: session.user.email || '',
-                username: 'user-' + session.user.id.slice(0, 8),
-                display_name: session.user.user_metadata?.display_name || 'User',
-              } as User);
-            }
-            setStep('complete');
-          } else {
-            setStep('welcome');
-          }
-        });
-        
-        // Show welcome screen if no session
+        // No session found - show welcome/onboarding
+        console.log('[Auth] No session found, showing onboarding');
         setStep('welcome');
         
-        return () => {
-          data?.subscription?.unsubscribe();
-        };
       } catch (error) {
-        console.error('Auth initialization error:', error);
+        console.error('[Auth] Initialization error:', error);
         // On any error, show welcome screen
         setStep('welcome');
       }
@@ -126,22 +92,8 @@ export default function App() {
     initAuthAsync();
   }, [setUser, setStep]);
 
-  // Emergency safeguard: if currentStep is 'complete' but no user, show demo user
-  useEffect(() => {
-    if (currentStep === 'complete' && !user?.id && !emergencyUserCreatedRef.current) {
-      console.warn('[SAFETY] ChatsPage rendering without user. Creating emergency demo user.');
-      emergencyUserCreatedRef.current = true;
-      setUser({
-        id: 'emergency-' + Date.now(),
-        email: 'guest@y3nchat.com',
-        username: 'guest',
-        display_name: 'Guest User',
-      } as User);
-    }
-  }, [currentStep, user?.id]);
-
   // Render based on auth step
-  if (currentStep === 'complete') {
+  if (currentStep === 'complete' && user?.id) {
     return <ChatsPage />;
   }
 
