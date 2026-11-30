@@ -16,7 +16,7 @@ export default function App() {
   const { user } = useAuthStore();
 
   // Log build timestamp to console
-  console.log('[Y3NCHAT] Build: 2026-11-30 05:00:00 UTC - Debug version');
+  console.log('[Y3NCHAT] Build: 2026-11-30 06:56:00 UTC - CRITICAL WHITE SCREEN FIX BUILD');
 
   // On first mount, initialize auth immediately
   useEffect(() => {
