@@ -53,7 +53,16 @@ export default function App() {
         if (result && typeof result === 'object' && 'data' in result) {
           const session = (result as any).data?.session;
           if (session?.user) {
-            // Try to load user profile, but don't block on it
+            // Set a temporary user immediately from auth data
+            setUser({
+              id: session.user.id,
+              email: session.user.email || '',
+              username: 'user-' + session.user.id.slice(0, 8),
+              display_name: session.user.user_metadata?.display_name || 'User',
+            } as User);
+            setStep('complete');
+            
+            // Try to load full user profile in background
             supabase
               .from('users')
               .select('*')
@@ -61,28 +70,15 @@ export default function App() {
               .single()
               .then(({ data }: any) => {
                 if (data) {
+                  // Update with full profile if available
                   setUser(data as User);
-                } else {
-                  // Create basic user from auth data
-                  setUser({
-                    id: session.user.id,
-                    email: session.user.email || '',
-                    username: 'user-' + session.user.id.slice(0, 8),
-                    display_name: session.user.user_metadata?.display_name || 'User',
-                  } as User);
                 }
               })
               .catch(() => {
-                // Profile load failed - create basic user
-                setUser({
-                  id: session.user.id,
-                  email: session.user.email || '',
-                  username: 'user-' + session.user.id.slice(0, 8),
-                  display_name: session.user.user_metadata?.display_name || 'User',
-                } as User);
+                // Profile load failed - keep the temporary user
+                console.log('Profile load failed, using temporary user');
               });
             
-            setStep('complete');
             return;
           }
         }
@@ -142,7 +138,7 @@ export default function App() {
         display_name: 'Guest User',
       } as User);
     }
-  }, [currentStep, user?.id, setUser]);
+  }, [currentStep, user?.id]);
 
   // Render based on auth step
   if (currentStep === 'complete') {
