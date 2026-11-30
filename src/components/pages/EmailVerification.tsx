@@ -21,7 +21,6 @@ export default function EmailVerification({
   const [error, setError] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
-  const [showCodeInput, setShowCodeInput] = useState(false);
   const [testModeVisible, setTestModeVisible] = useState(false);
   const [resendCountdown, setResendCountdown] = useState(0);
   const [resendAvailable, setResendAvailable] = useState(true);
@@ -154,58 +153,47 @@ export default function EmailVerification({
             </div>
           )}
 
-          {showCodeInput ? (
-            <div className="verification-form">
-              <input
-                type="text"
-                placeholder="000000"
-                value={verificationCode}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/\D/g, '').slice(0, 8);
-                  setVerificationCode(value);
-                }}
-                maxLength={8}
-                disabled={loading}
-                className="auth-input code-input"
-                autoFocus
-                inputMode="numeric"
-              />
-              <button
-                onClick={handleVerifyCode}
-                disabled={loading || verificationCode.length < 6}
-                className="auth-button"
-              >
-                {loading ? 'Verifying...' : 'Verify'}
-              </button>
-            </div>
-          ) : (
-            <div className="verification-actions">
-              <button
-                onClick={() => setShowCodeInput(true)}
-                className="auth-button"
-              >
-                Enter verification code
-              </button>
-              
-              <div className="verification-links">
-                <button
-                  onClick={handleResendEmail}
-                  disabled={loading || !resendAvailable}
-                  className="verification-link"
-                >
-                  {resendAvailable ? 'Resend code' : `Resend in ${resendCountdown}s`}
-                </button>
-                <span className="separator">•</span>
-                <button
-                  onClick={onCorrectEmail}
-                  disabled={loading}
-                  className="verification-link"
-                >
-                  Correct email
-                </button>
-              </div>
-            </div>
-          )}
+          <div className="verification-form">
+            <input
+              type="text"
+              placeholder="000000"
+              value={verificationCode}
+              onChange={(e) => {
+                const value = e.target.value.replace(/\D/g, '').slice(0, 8);
+                setVerificationCode(value);
+              }}
+              maxLength={8}
+              disabled={loading}
+              className="auth-input code-input"
+              autoFocus
+              inputMode="numeric"
+            />
+            <button
+              onClick={handleVerifyCode}
+              disabled={loading || verificationCode.length < 6}
+              className="auth-button"
+            >
+              {loading ? 'Verifying...' : 'Verify'}
+            </button>
+          </div>
+          
+          <div className="verification-links">
+            <button
+              onClick={handleResendEmail}
+              disabled={loading || !resendAvailable}
+              className="verification-link"
+            >
+              {resendAvailable ? 'Resend code' : `Resend in ${resendCountdown}s`}
+            </button>
+            <span className="separator">•</span>
+            <button
+              onClick={onCorrectEmail}
+              disabled={loading}
+              className="verification-link"
+            >
+              Correct email
+            </button>
+          </div>
         </div>
       </div>
 

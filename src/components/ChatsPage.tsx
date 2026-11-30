@@ -2,9 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { Plus, ArrowLeft, Send, Search, MoreVertical, Paperclip, Mic, Edit2, LogOut, X, Loader, Clock, CheckCheck, MessageCircle, Bell, MessageSquare, TrendingUp, Zap, Cog, Phone } from 'lucide-react';
 import { supabase } from '../config/supabase';
 import { useAuthStore } from '../stores/authStore';
+import CreateGroup from './pages/CreateGroup';
+import CreateChannel from './pages/CreateChannel';
+import CreateCommunity from './pages/CreateCommunity';
 import './ChatsPage.css';
 
-type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'tools' | 'calls';
+type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'tools' | 'calls' | 'create-group' | 'create-channel' | 'create-community';
 
 interface User {
   id: string;
@@ -1149,15 +1152,15 @@ export default function ChatsPage() {
         <div className="tools-content">
           <div className="tools-section">
             <h2>Group & Channel Management</h2>
-            <button className="tool-btn" onClick={() => {}}>
+            <button className="tool-btn" onClick={() => setCurrentView('create-group')}>
               <Plus size={20} />
               <span>New Group</span>
             </button>
-            <button className="tool-btn" onClick={() => {}}>
+            <button className="tool-btn" onClick={() => setCurrentView('create-channel')}>
               <Plus size={20} />
               <span>New Channel</span>
             </button>
-            <button className="tool-btn" onClick={() => {}}>
+            <button className="tool-btn" onClick={() => setCurrentView('create-community')}>
               <Plus size={20} />
               <span>New Community</span>
             </button>
@@ -1200,6 +1203,48 @@ export default function ChatsPage() {
           </button>
         </div>
       </div>
+    );
+  }
+
+  // ============ CREATE GROUP VIEW ============
+  if (currentView === 'create-group') {
+    return (
+      <CreateGroup
+        onBack={() => setCurrentView('tools')}
+        onGroupCreated={() => {
+          // Refresh conversations and go back to chat view
+          loadConversations();
+          setCurrentView('chats-list');
+        }}
+      />
+    );
+  }
+
+  // ============ CREATE CHANNEL VIEW ============
+  if (currentView === 'create-channel') {
+    return (
+      <CreateChannel
+        onBack={() => setCurrentView('tools')}
+        onChannelCreated={() => {
+          // Refresh conversations and go back to chat view
+          loadConversations();
+          setCurrentView('chats-list');
+        }}
+      />
+    );
+  }
+
+  // ============ CREATE COMMUNITY VIEW ============
+  if (currentView === 'create-community') {
+    return (
+      <CreateCommunity
+        onBack={() => setCurrentView('tools')}
+        onCommunityCreated={() => {
+          // Refresh conversations and go back to chat view
+          loadConversations();
+          setCurrentView('chats-list');
+        }}
+      />
     );
   }
 
