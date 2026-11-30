@@ -153,6 +153,16 @@ export default function ChatsPage() {
     }
   }, [error, conversations.length]);
 
+  // Auto-dismiss error banner after 5 seconds
+  useEffect(() => {
+    if (error) {
+      const dismissTimeout = setTimeout(() => {
+        setError(null);
+      }, 5000);
+      return () => clearTimeout(dismissTimeout);
+    }
+  }, [error]);
+
   useEffect(() => {
     if (!selectedConversation?.id) return;
     loadMessages();
@@ -179,9 +189,18 @@ export default function ChatsPage() {
         .select('conversation_id')
         .eq('user_id', user.id);
 
-      if (memberError) throw memberError;
+      if (memberError) {
+        console.error('Error loading conversation members:', memberError);
+        // Don't set error if we already have conversations loaded
+        if (conversations.length === 0) {
+          setError('Failed to load chats');
+        }
+        return;
+      }
+
       if (!memberData || memberData.length === 0) {
         setConversations([]);
+        setError(null);
         return;
       }
 
@@ -195,7 +214,14 @@ export default function ChatsPage() {
         .in('id', conversationIds)
         .order('updated_at', { ascending: false });
 
-      if (convError) throw convError;
+      if (convError) {
+        console.error('Error loading conversations:', convError);
+        // Don't set error if we already have conversations loaded
+        if (conversations.length === 0) {
+          setError('Failed to load chats');
+        }
+        return;
+      }
 
       // For each conversation, get the other user if it's a direct chat
       const conversationsWithOtherUser = await Promise.all(
@@ -234,11 +260,17 @@ export default function ChatsPage() {
         })
       );
 
-      setConversations(conversationsWithOtherUser as Conversation[]);
-      setError(null);
+      // Only update if we have data
+      if (conversationsWithOtherUser && conversationsWithOtherUser.length > 0) {
+        setConversations(conversationsWithOtherUser as Conversation[]);
+        setError(null); // Clear any previous errors
+      }
     } catch (err) {
       console.error('Error loading conversations:', err);
-      setError('Failed to load chats');
+      // Only set error if we don't already have conversations
+      if (conversations.length === 0) {
+        setError('Failed to load chats');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -270,12 +302,23 @@ export default function ChatsPage() {
         .order('created_at', { ascending: true })
         .limit(100);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error loading messages:', error);
+        // Only set error if we don't already have messages
+        if (messages.length === 0) {
+          setError('Failed to load messages');
+        }
+        return;
+      }
+      
       setMessages(data || []);
       setError(null);
     } catch (err) {
       console.error('Error loading messages:', err);
-      setError('Failed to load messages');
+      // Only set error if we don't already have messages
+      if (messages.length === 0) {
+        setError('Failed to load messages');
+      }
     } finally {
       setIsLoading(false);
     }
