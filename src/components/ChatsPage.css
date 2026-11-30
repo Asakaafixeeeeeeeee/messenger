@@ -122,6 +122,29 @@
   z-index: 20;
 }
 
+.search-no-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-secondary, #666);
+}
+
+.search-no-results p {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.search-no-results small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-tertiary, #999);
+  margin: 0;
+}
+
 .search-result-item {
   display: flex;
   align-items: center;

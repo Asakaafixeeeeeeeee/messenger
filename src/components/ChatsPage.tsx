@@ -191,10 +191,9 @@ export default function ChatsPage() {
 
       if (memberError) {
         console.error('Error loading conversation members:', memberError);
-        // Don't set error if we already have conversations loaded
-        if (conversations.length === 0) {
-          setError('Failed to load chats');
-        }
+        // Don't set error message - just log and continue gracefully
+        // If we have conversations already loaded, keep showing them
+        // If not, show empty state (not an error banner)
         return;
       }
 
@@ -267,10 +266,8 @@ export default function ChatsPage() {
       }
     } catch (err) {
       console.error('Error loading conversations:', err);
-      // Only set error if we don't already have conversations
-      if (conversations.length === 0) {
-        setError('Failed to load chats');
-      }
+      // Don't show error banner - let users see the empty state or existing conversations
+      // If there are no conversations, the empty state message is enough
     } finally {
       setIsLoading(false);
     }
@@ -315,10 +312,8 @@ export default function ChatsPage() {
       setError(null);
     } catch (err) {
       console.error('Error loading messages:', err);
-      // Only set error if we don't already have messages
-      if (messages.length === 0) {
-        setError('Failed to load messages');
-      }
+      // Don't show error banner - just log it
+      // Show empty state if no messages are loaded
     } finally {
       setIsLoading(false);
     }
@@ -755,29 +750,36 @@ export default function ChatsPage() {
             )}
           </div>
 
-          {searchQuery && searchResults.length > 0 && (
+          {searchQuery && (
             <div className="search-results-modal">
-              {searchResults.map((resultUser) => (
-                <div
-                  key={resultUser.id}
-                  className="search-result-item"
-                  onClick={() => handleSelectUser(resultUser)}
-                >
-                  <div className="result-avatar">
-                    {resultUser.avatar_url ? (
-                      <img src={resultUser.avatar_url} alt={resultUser.username} />
-                    ) : (
-                      <div className="avatar-placeholder">
-                        {resultUser.username.charAt(0).toUpperCase()}
-                      </div>
-                    )}
+              {searchResults.length > 0 ? (
+                searchResults.map((resultUser) => (
+                  <div
+                    key={resultUser.id}
+                    className="search-result-item"
+                    onClick={() => handleSelectUser(resultUser)}
+                  >
+                    <div className="result-avatar">
+                      {resultUser.avatar_url ? (
+                        <img src={resultUser.avatar_url} alt={resultUser.username} />
+                      ) : (
+                        <div className="avatar-placeholder">
+                          {resultUser.username.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="result-info">
+                      <p className="result-name">{resultUser.display_name}</p>
+                      <p className="result-username">@{resultUser.username}</p>
+                    </div>
                   </div>
-                  <div className="result-info">
-                    <p className="result-name">{resultUser.display_name}</p>
-                    <p className="result-username">@{resultUser.username}</p>
-                  </div>
+                ))
+              ) : (
+                <div className="search-no-results">
+                  <p>No users found for "{searchQuery}"</p>
+                  <small>Try searching by display name or @username</small>
                 </div>
-              ))}
+              )}
             </div>
           )}
         </div>
