@@ -1,0 +1,48 @@
+<svg viewBox="0 0 1200 1600" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <pattern id="wallpaper-pattern" x="0" y="0" width="300" height="300" patternUnits="userSpaceOnUse">
+      <!-- Light background -->
+      <rect width="300" height="300" fill="#f8f9fa" opacity="0.5"/>
+      
+      <!-- Faint doodle elements -->
+      
+      <!-- Small circle -->
+      <circle cx="50" cy="50" r="15" fill="none" stroke="#14b8a6" stroke-width="1.5" opacity="0.08"/>
+      
+      <!-- Wavy line -->
+      <path d="M 80 100 Q 90 95 100 100 T 120 100" fill="none" stroke="#06b6d4" stroke-width="1" opacity="0.08" stroke-linecap="round"/>
+      
+      <!-- Dots pattern -->
+      <circle cx="150" cy="80" r="3" fill="#14b8a6" opacity="0.06"/>
+      <circle cx="160" cy="85" r="2.5" fill="#14b8a6" opacity="0.06"/>
+      <circle cx="170" cy="80" r="3" fill="#14b8a6" opacity="0.06"/>
+      
+      <!-- Small triangles -->
+      <path d="M 200 120 L 210 140 L 190 140 Z" fill="none" stroke="#06b6d4" stroke-width="1" opacity="0.07"/>
+      
+      <!-- Curved line -->
+      <path d="M 20 200 Q 50 180 80 200" fill="none" stroke="#14b8a6" stroke-width="1.5" opacity="0.08" stroke-linecap="round"/>
+      
+      <!-- Star-like shape -->
+      <circle cx="130" cy="200" r="8" fill="none" stroke="#06b6d4" stroke-width="1" opacity="0.07"/>
+      <line x1="130" y1="192" x2="130" y2="208" stroke="#06b6d4" stroke-width="0.8" opacity="0.07"/>
+      <line x1="122" y1="200" x2="138" y2="200" stroke="#06b6d4" stroke-width="0.8" opacity="0.07"/>
+      
+      <!-- Spiral doodle -->
+      <path d="M 230 60 Q 240 50 250 60 Q 260 70 250 80 Q 240 85 230 80" fill="none" stroke="#14b8a6" stroke-width="1" opacity="0.07" stroke-linecap="round"/>
+      
+      <!-- Zigzag -->
+      <path d="M 40 280 L 50 270 L 60 280 L 70 270" fill="none" stroke="#06b6d4" stroke-width="1" opacity="0.07" stroke-linecap="round" stroke-linejoin="round"/>
+      
+      <!-- More circles -->
+      <circle cx="250" cy="250" r="12" fill="none" stroke="#14b8a6" stroke-width="1" opacity="0.07"/>
+      
+      <!-- Dash pattern -->
+      <line x1="100" y1="250" x2="120" y2="250" stroke="#06b6d4" stroke-width="1" opacity="0.08" stroke-linecap="round"/>
+      <line x1="130" y1="250" x2="150" y2="250" stroke="#06b6d4" stroke-width="1" opacity="0.08" stroke-linecap="round"/>
+    </pattern>
+  </defs>
+  
+  <!-- Apply pattern -->
+  <rect width="1200" height="1600" fill="url(#wallpaper-pattern)"/>
+</svg>
