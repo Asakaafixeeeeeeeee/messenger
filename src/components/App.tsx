@@ -13,51 +13,41 @@ export default function App() {
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let completed = false;
 
     const initAuth = async () => {
       try {
         // If Supabase is not configured, skip auth and go to app in demo mode
         if (!supabaseConfigured) {
           console.log('Supabase not configured. Running in demo mode.');
-          setStep('complete');
-          setSessionLoading(false);
-          setMounted(true);
+          if (!completed) {
+            completed = true;
+            setStep('complete');
+            setSessionLoading(false);
+            setMounted(true);
+          }
           return;
         }
 
-        // Set a quick timeout to prevent hanging on first load
-        timeoutId = setTimeout(() => {
-          console.warn('Auth initialization timeout. Proceeding without full profile load.');
-          setSessionLoading(false);
-          setMounted(true);
-          setStep('complete');
-        }, 3000); // Reduced to 3 seconds for faster display
-        
         const { supabase } = await import('../config/supabase');
         
-        // Try to restore session from browser storage
-        const { data: { session } } = await supabase.auth.getSession();
+        // Race between session fetch and timeout
+        const sessionPromise = supabase.auth.getSession();
+        const timeoutPromise = new Promise(resolve => 
+          setTimeout(() => {
+            console.warn('Auth initialization timeout. Proceeding without full profile load.');
+            resolve(null);
+          }, 2000)
+        );
+
+        const result = await Promise.race([sessionPromise, timeoutPromise]);
         
-        if (session?.user) {
-          try {
-            const { data: userData } = await supabase
-              .from('users')
-              .select('*')
-              .eq('id', session.user.id)
-              .single();
+        if (!completed) {
+          completed = true;
+          
+          if (result && 'data' in result) {
+            const session = (result as any).data?.session;
             
-            if (userData) {
-              setUser(userData as User);
-            }
-          } catch (error) {
-            console.warn('Could not load user profile, proceeding anyway:', error);
-          }
-        }
-        
-        // Set up auth state listener for future changes
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-          async (_event: any, session: any) => {
             if (session?.user) {
               try {
                 const { data: userData } = await supabase
@@ -68,35 +58,53 @@ export default function App() {
                 
                 if (userData) {
                   setUser(userData as User);
-                  setStep('complete');
                 }
               } catch (error) {
-                console.warn('Could not load user profile:', error);
+                console.warn('Could not load user profile, proceeding anyway:', error);
               }
-            } else {
-              setUser(null);
-              setStep('welcome');
             }
           }
-        );
+          
+          // Set up auth state listener for future changes
+          const { data: { subscription } } = supabase.auth.onAuthStateChange(
+            async (_event: any, session: any) => {
+              if (session?.user) {
+                try {
+                  const { data: userData } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('id', session.user.id)
+                    .single();
+                  
+                  if (userData) {
+                    setUser(userData as User);
+                    setStep('complete');
+                  }
+                } catch (error) {
+                  console.warn('Could not load user profile:', error);
+                }
+              } else {
+                setUser(null);
+                setStep('welcome');
+              }
+            }
+          );
 
-        unsubscribe = () => subscription?.unsubscribe();
-        
-        // Always mark as loaded and mounted
-        setSessionLoading(false);
-        setMounted(true);
-        setStep('complete');
-        
-        // Clear timeout if auth completes successfully
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          timeoutId = null;
+          unsubscribe = () => subscription?.unsubscribe();
+          
+          // Always mark as loaded and mounted
+          setSessionLoading(false);
+          setMounted(true);
+          setStep('complete');
         }
       } catch (error) {
         console.error('Auth error:', error);
-        setSessionLoading(false);
-        setMounted(true);
-        setStep('complete');
+        if (!completed) {
+          completed = true;
+          setSessionLoading(false);
+          setMounted(true);
+          setStep('complete');
+        }
       }
     };
 
@@ -104,7 +112,6 @@ export default function App() {
 
     return () => {
       if (unsubscribe) unsubscribe();
-      if (timeoutId) clearTimeout(timeoutId);
     };
   }, [setUser, setLoading, setStep, supabaseConfigured]);
 
