@@ -22,6 +22,12 @@ export default function App() {
           console.log('Supabase not configured. Running in demo mode.');
           if (!completed) {
             completed = true;
+            setUser({
+              id: 'demo-user',
+              email: 'demo@y3nchat.com',
+              username: 'demouser',
+              display_name: 'Demo User',
+            } as User);
             setStep('complete');
             setSessionLoading(false);
             setMounted(true);
@@ -35,9 +41,16 @@ export default function App() {
         let loadCompleted = false;
         const timer = setTimeout(() => {
           if (!loadCompleted && !completed) {
-            console.warn('Auth initialization timeout. Showing app immediately.');
+            console.warn('Auth initialization timeout. Showing app immediately with demo user.');
             completed = true;
             loadCompleted = true;
+            // Set a demo user so the UI loads
+            setUser({
+              id: 'timeout-user',
+              email: 'timeout@y3nchat.com',
+              username: 'timeoutuser',
+              display_name: 'Guest User',
+            } as User);
             setSessionLoading(false);
             setMounted(true);
             setStep('complete');
@@ -62,18 +75,36 @@ export default function App() {
                 .then(({ data: userData }: any) => {
                   if (userData) {
                     setUser(userData as User);
+                  } else {
+                    // No profile yet, set basic user
+                    setUser({
+                      id: session.user.id,
+                      email: session.user.email || '',
+                      username: 'user-' + session.user.id.slice(0, 8),
+                      display_name: session.user.user_metadata?.display_name || 'User',
+                    } as User);
                   }
                 })
                 .catch((error: any) => {
                   console.warn('Could not load user profile:', error);
+                  // Still set user even if profile load fails
+                  setUser({
+                    id: session.user.id,
+                    email: session.user.email || '',
+                    username: 'user-' + session.user.id.slice(0, 8),
+                    display_name: session.user.user_metadata?.display_name || 'User',
+                  } as User);
                 });
+            } else {
+              // Not logged in - show welcome screen
+              console.log('No active session, showing welcome screen');
             }
             
             if (!completed) {
               completed = true;
               setSessionLoading(false);
               setMounted(true);
-              setStep('complete');
+              setStep(session?.user ? 'complete' : 'welcome');
             }
           }
         } catch (error) {
@@ -85,7 +116,7 @@ export default function App() {
               completed = true;
               setSessionLoading(false);
               setMounted(true);
-              setStep('complete');
+              setStep('welcome');
             }
           }
         }
@@ -122,7 +153,7 @@ export default function App() {
           completed = true;
           setSessionLoading(false);
           setMounted(true);
-          setStep('complete');
+          setStep('welcome');
         }
       }
     };
