@@ -8,6 +8,8 @@ import type { User } from '../types/user';
 /**
  * Root App component that handles authentication and routing.
  * Never gets stuck on loading - always shows either Onboarding or ChatsPage.
+ * Version: 2.0 - Bulletproof initialization
+ * Last updated: 2026-11-30 04:32:00 UTC
  */
 export default function App() {
   const { currentStep, setUser, setStep } = useAuthStore();
