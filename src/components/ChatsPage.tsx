@@ -59,7 +59,7 @@ export default function ChatsPage() {
         fontFamily: 'system-ui, sans-serif',
         fontSize: '16px',
       }}>
-        <div>⚠️ DEMO MODE - No user loaded (this message changed at {new Date().toLocaleTimeString()})</div>
+        <div>Loading your profile...</div>
       </div>
     );
   }

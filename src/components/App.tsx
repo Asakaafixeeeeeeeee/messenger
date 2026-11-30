@@ -31,6 +31,25 @@ export default function App() {
 
     const initAuth = async () => {
       try {
+        // TEMPORARY: Force demo mode to bypass Supabase issues
+        // TODO: Re-enable when Render deployment is working
+        console.log('FORCED DEMO MODE - Supabase bypassed');
+        if (!completed) {
+          completed = true;
+          const demoUser = {
+            id: 'demo-' + Math.random().toString(36).substr(2, 9),
+            email: 'guest@y3nchat.com',
+            username: 'guest',
+            display_name: 'Demo User',
+          } as User;
+          setUser(demoUser);
+          setStep('complete');
+          setSessionLoading(false);
+          setMounted(true);
+        }
+        return;
+        
+        // Supabase code disabled below
         // If Supabase is not configured, skip auth and go to app in demo mode
         if (!supabaseConfigured) {
           console.log('Supabase not configured. Running in demo mode.');
