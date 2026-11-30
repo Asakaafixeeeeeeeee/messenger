@@ -377,6 +377,64 @@ export default function MainApp() {
             </div>
           </div>
         )}
+
+        {/* New Channel Modal */}
+        {modal === 'new-channel' && (
+          <div className="modal-overlay" onClick={() => setModal(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>New Channel</h2>
+                <button onClick={() => setModal(null)}>
+                  <X size={24} />
+                </button>
+              </div>
+              <div className="modal-content">
+                <input
+                  type="text"
+                  placeholder="Channel name"
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  className="form-input"
+                />
+                <p style={{ color: '#666', fontSize: '14px', marginTop: '10px' }}>
+                  Channels are broadcast channels where you can post updates and announcements.
+                </p>
+              </div>
+              <button className="modal-action" disabled={!groupName}>
+                Create Channel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* New Community Modal */}
+        {modal === 'new-community' && (
+          <div className="modal-overlay" onClick={() => setModal(null)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h2>New Community</h2>
+                <button onClick={() => setModal(null)}>
+                  <X size={24} />
+                </button>
+              </div>
+              <div className="modal-content">
+                <input
+                  type="text"
+                  placeholder="Community name"
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  className="form-input"
+                />
+                <p style={{ color: '#666', fontSize: '14px', marginTop: '10px' }}>
+                  Communities allow you to organize groups and channels together.
+                </p>
+              </div>
+              <button className="modal-action" disabled={!groupName}>
+                Create Community
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
