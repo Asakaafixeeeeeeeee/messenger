@@ -20,6 +20,14 @@ export default function App() {
 
   // On first mount, initialize auth immediately
   useEffect(() => {
+    // Safety timeout: if init doesn't complete in 5 seconds, show welcome screen
+    const timeoutId = setTimeout(() => {
+      console.error('[Auth] Initialization timeout - showing welcome screen');
+      if (!user?.id) {
+        setStep('welcome');
+      }
+    }, 5000);
+
     const initAuthAsync = async () => {
       try {
         const supabaseConfigured = APP_CONFIG.SUPABASE_URL && APP_CONFIG.SUPABASE_ANON_KEY;
@@ -36,6 +44,7 @@ export default function App() {
             display_name: 'Demo User',
           } as User);
           setStep('complete');
+          clearTimeout(timeoutId);
           return;
         }
 
@@ -56,13 +65,14 @@ export default function App() {
             display_name: session.user.user_metadata?.display_name || 'User',
           } as User);
           setStep('complete');
+          clearTimeout(timeoutId);
           
           // Try to load full user profile in background
           supabase
             .from('users')
             .select('*')
             .eq('id', session.user.id)
-            .single()
+            .maybeSingle()
             .then(({ data }: any) => {
               console.log('[Auth] Profile load result:', { hasData: !!data });
               if (data) {
@@ -81,15 +91,19 @@ export default function App() {
         // No session found - show welcome/onboarding
         console.log('[Auth] No session found, showing onboarding');
         setStep('welcome');
+        clearTimeout(timeoutId);
         
       } catch (error) {
         console.error('[Auth] Initialization error:', error);
         // On any error, show welcome screen
         setStep('welcome');
+        clearTimeout(timeoutId);
       }
     };
 
     initAuthAsync();
+
+    return () => clearTimeout(timeoutId);
   }, [setUser, setStep]);
 
   // Render based on auth step

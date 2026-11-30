@@ -142,6 +142,17 @@ export default function ChatsPage() {
     };
   }, [user?.id]);
 
+  // Auto-retry failed loads after 3 seconds
+  useEffect(() => {
+    if (error && conversations.length === 0) {
+      const retryTimeout = setTimeout(() => {
+        console.log('[ChatsPage] Auto-retrying failed conversation load');
+        loadConversations();
+      }, 3000);
+      return () => clearTimeout(retryTimeout);
+    }
+  }, [error, conversations.length]);
+
   useEffect(() => {
     if (!selectedConversation?.id) return;
     loadMessages();
