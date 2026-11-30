@@ -160,14 +160,60 @@ export default function ChatsPage() {
     if (!user?.id) return;
     try {
       setIsLoading(true);
-      const { data, error } = await supabase
+      
+      // Get all conversations this user is a member of
+      const { data: memberData, error: memberError } = await supabase
+        .from('conversation_members')
+        .select('conversation_id')
+        .eq('user_id', user.id);
+
+      if (memberError) throw memberError;
+      if (!memberData || memberData.length === 0) {
+        setConversations([]);
+        return;
+      }
+
+      const conversationIds = memberData.map((m: any) => m.conversation_id);
+
+      // Get conversation details for all conversations
+      const { data: conversationData, error: convError } = await supabase
         .from('conversations')
-        .select(`*,other_user:other_user_id(id, display_name, username, avatar_url, email)`)
-        .or(`initiator_id.eq.${user.id},recipient_id.eq.${user.id}`)
+        .select('*')
+        .in('id', conversationIds)
         .order('updated_at', { ascending: false });
 
-      if (error) throw error;
-      setConversations(data as Conversation[]);
+      if (convError) throw convError;
+
+      // For each conversation, get the other user if it's a direct chat
+      const conversationsWithOtherUser = await Promise.all(
+        (conversationData || []).map(async (conv: any) => {
+          if (conv.type === 'direct') {
+            // Get the other member in this direct conversation
+            const { data: otherMember } = await supabase
+              .from('conversation_members')
+              .select('user_id')
+              .eq('conversation_id', conv.id)
+              .neq('user_id', user.id)
+              .single();
+
+            if (otherMember?.user_id) {
+              const { data: otherUser } = await supabase
+                .from('users')
+                .select('id, display_name, username, avatar_url, email')
+                .eq('id', otherMember.user_id)
+                .single();
+
+              return {
+                ...conv,
+                other_user: otherUser,
+              };
+            }
+          }
+          return conv;
+        })
+      );
+
+      setConversations(conversationsWithOtherUser as Conversation[]);
       setError(null);
     } catch (err) {
       console.error('Error loading conversations:', err);
