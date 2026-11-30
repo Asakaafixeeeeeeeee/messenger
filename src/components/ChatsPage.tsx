@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Plus, ArrowLeft, Send, Search, MoreVertical, Paperclip, Mic, Edit2, LogOut, X, Loader, Clock, CheckCheck, MessageCircle, Bell, MessageSquare, TrendingUp, Zap, Cog, Phone } from 'lucide-react';
 import { supabase } from '../config/supabase';
 import { useAuthStore } from '../stores/authStore';
+import * as userService from '../utils/userService';
 import CreateGroup from './pages/CreateGroup';
 import CreateChannel from './pages/CreateChannel';
 import CreateCommunity from './pages/CreateCommunity';
@@ -288,17 +289,11 @@ export default function ChatsPage() {
     }
 
     try {
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, display_name, username, avatar_url, email')
-        .neq('id', user.id)
-        .or(`username.ilike.%${query}%,display_name.ilike.%${query}%`)
-        .limit(10);
-
-      if (error) throw error;
-      setSearchResults(data || []);
+      const results = await userService.searchUsers(query, user.id, 10);
+      setSearchResults(results);
     } catch (err) {
       console.error('Error searching users:', err);
+      setSearchResults([]);
     }
   };
 
