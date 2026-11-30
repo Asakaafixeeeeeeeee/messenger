@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { APP_CONFIG } from '../config/app';
 import { useAuthStore } from '../stores/authStore';
 import Onboarding from './pages/Onboarding';
@@ -14,6 +14,7 @@ import type { User } from '../types/user';
 export default function App() {
   const { currentStep, setUser, setStep } = useAuthStore();
   const { user } = useAuthStore();
+  const emergencyUserCreatedRef = useRef(false);
 
   // Log build timestamp to console
   console.log('[Y3NCHAT] Build: 2026-11-30 04:35:00 UTC - Bulletproof Init v2.1');
@@ -131,8 +132,9 @@ export default function App() {
 
   // Emergency safeguard: if currentStep is 'complete' but no user, show demo user
   useEffect(() => {
-    if (currentStep === 'complete' && !user?.id) {
+    if (currentStep === 'complete' && !user?.id && !emergencyUserCreatedRef.current) {
       console.warn('[SAFETY] ChatsPage rendering without user. Creating emergency demo user.');
+      emergencyUserCreatedRef.current = true;
       setUser({
         id: 'emergency-' + Date.now(),
         email: 'guest@y3nchat.com',
