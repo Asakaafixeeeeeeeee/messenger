@@ -444,6 +444,65 @@ async function fixRLSIssues() {
     console.log('⚠ RLS setup error:', err.message);
   }
 }
+/**
+ * RLS diagnostic endpoint - check if conversation tables are blocked by RLS
+ * GET /api/rls-check
+ */
+app.get('/api/rls-check', async (req, res) => {
+  try {
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !serviceRoleKey) {
+      return res.json({
+        status: 'unconfigured',
+        message: 'Service role key not configured',
+        configured: false,
+      });
+    }
+
+    const { createClient } = await import('@supabase/supabase-js');
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+
+    // Check conversation_members
+    const { error: cmError } = await admin
+      .from('conversation_members')
+      .select('id', { count: 'exact', head: true });
+
+    // Check conversations
+    const { error: cError } = await admin
+      .from('conversations')
+      .select('id', { count: 'exact', head: true });
+
+    const isBlocked =
+      (cmError && (cmError.message?.includes('403') || cmError.message?.includes('permission'))) ||
+      (cError && (cError.message?.includes('403') || cError.message?.includes('permission')));
+
+    if (isBlocked) {
+      return res.json({
+        status: 'blocked',
+        message: 'RLS is blocking conversation operations',
+        conversation_members: cmError?.message || 'OK',
+        conversations: cError?.message || 'OK',
+        fix_instructions: 'Run SQL commands in Supabase SQL Editor: https://supabase.com/dashboard/project/' +
+          supabaseUrl.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)[1] +
+          '/sql/editor',
+      });
+    }
+
+    return res.json({
+      status: 'healthy',
+      message: 'RLS configuration is healthy',
+      conversation_members: 'OK',
+      conversations: 'OK',
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
 
 
 // SPA fallback - serve index.html for all routes
