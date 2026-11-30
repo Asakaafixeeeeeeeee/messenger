@@ -52,8 +52,29 @@ export const checkUsernameAvailability = async (username: string): Promise<boole
   }
 };
 
-export const updateUserProfile = async (userId: string, updates: Partial<User>): Promise<User | null> => {
+export const updateUserProfile = async (userId: string, updates: Partial<User>, token?: string): Promise<User | null> => {
   try {
+    // If token is provided, use the backend API (which bypasses RLS)
+    if (token) {
+      const response = await fetch('/api/update-profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(updates),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update profile');
+      }
+
+      const { data } = await response.json();
+      return data;
+    }
+
+    // Fallback to direct Supabase update (for backward compatibility, though it will likely fail with RLS)
     const { data, error } = await supabase
       .from('users')
       .update(updates)

@@ -152,6 +152,85 @@ app.post('/api/send-email', async (req, res) => {
   }
 });
 
+/**
+ * Update user profile endpoint
+ * POST /api/update-profile
+ * Requires Authorization header with Bearer token
+ */
+app.post('/api/update-profile', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Missing or invalid authorization header' });
+    }
+
+    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
+
+    // Dynamically import Supabase client
+    const { createClient } = await import('@supabase/supabase-js');
+    
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      return res.status(500).json({ error: 'Server configuration error' });
+    }
+
+    // Create admin client with service role
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
+
+    // Get user from token
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    
+    if (authError || !user) {
+      return res.status(401).json({ error: 'Invalid token' });
+    }
+
+    // Update user profile
+    const { username, avatar_url } = req.body;
+    
+    if (!username && !avatar_url) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    const updateData = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (username !== undefined) updateData.username = username;
+    if (avatar_url !== undefined) updateData.avatar_url = avatar_url;
+
+    const { error: updateError } = await supabaseAdmin
+      .from('users')
+      .update(updateData)
+      .eq('id', user.id);
+
+    if (updateError) {
+      console.error('Update error:', updateError);
+      return res.status(400).json({ error: 'Failed to update profile', details: updateError.message });
+    }
+
+    // Fetch updated user
+    const { data: updatedUser, error: fetchError } = await supabaseAdmin
+      .from('users')
+      .select('*')
+      .eq('id', user.id)
+      .single();
+
+    if (fetchError) {
+      return res.status(400).json({ error: 'Failed to fetch updated user' });
+    }
+
+    res.json({ data: updatedUser });
+  } catch (error) {
+    console.error('Update profile endpoint error:', error);
+    res.status(500).json({
+      error: 'Internal server error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
 // SPA fallback - serve index.html for all routes
 app.get('*', (req, res) => {
   res.sendFile(join(__dirname, 'dist', 'index.html'));

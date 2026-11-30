@@ -481,14 +481,28 @@ export default function ChatsPage() {
     try {
       setIsLoading(true);
 
-      const { error } = await supabase
-        .from('users')
-        .update({
-          display_name: editProfileData.display_name,
-        })
-        .eq('id', user.id);
+      // Get session token
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session?.access_token) {
+        throw new Error('No active session');
+      }
 
-      if (error) throw error;
+      // Use backend API to update profile (bypasses RLS)
+      const response = await fetch('/api/update-profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${sessionData.session.access_token}`,
+        },
+        body: JSON.stringify({
+          display_name: editProfileData.display_name,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update profile');
+      }
 
       // Update local auth store
       useAuthStore.setState({

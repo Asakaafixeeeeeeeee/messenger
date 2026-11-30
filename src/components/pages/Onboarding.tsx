@@ -223,29 +223,38 @@ export default function Onboarding() {
         avatarUrl = publicUrl.publicUrl;
       }
 
-      // Update user profile in database
-      const { error: updateError } = await supabase
-        .from('users')
-        .update({
-          username: onboardingData.username || '',
-          avatar_url: avatarUrl,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', userId);
-
-      if (updateError) {
-        throw new Error('Failed to save profile');
+      // Get session token for auth
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session?.access_token) {
+        throw new Error('No active session');
       }
 
-      // Fetch updated user data
-      const { data: userData } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', userId)
-        .single();
+      // Update user profile via backend API (bypasses RLS)
+      const updatePayload: any = {
+        username: onboardingData.username || '',
+      };
+      if (avatarUrl) {
+        updatePayload.avatar_url = avatarUrl;
+      }
 
-      if (userData) {
-        setUser(userData);
+      const updateResponse = await fetch('/api/update-profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${sessionData.session.access_token}`,
+        },
+        body: JSON.stringify(updatePayload),
+      });
+
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json();
+        throw new Error(errorData.error || 'Failed to save profile');
+      }
+
+      const { data: updateResponseData } = await updateResponse.json();
+      
+      if (updateResponseData) {
+        setUser(updateResponseData);
       }
 
       setStep('complete');
@@ -256,35 +265,32 @@ export default function Onboarding() {
 
   const handleSkipProfile = async () => {
     try {
-      const { data } = await supabase.auth.getSession();
-      if (!data?.session?.user?.id) {
-        throw new Error('User not found');
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session?.access_token) {
+        throw new Error('No active session');
       }
 
-      const userId = data.session.user.id;
-
-      // Update user profile without photo
-      const { error } = await supabase
-        .from('users')
-        .update({
+      // Update user profile via backend API (bypasses RLS)
+      const updateResponse = await fetch('/api/update-profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${sessionData.session.access_token}`,
+        },
+        body: JSON.stringify({
           username: onboardingData.username || '',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', userId);
+        }),
+      });
 
-      if (error) {
-        throw new Error('Failed to save profile');
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json();
+        throw new Error(errorData.error || 'Failed to save profile');
       }
 
-      // Fetch updated user data
-      const { data: userData } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', userId)
-        .single();
-
-      if (userData) {
-        setUser(userData);
+      const { data: updateResponseData } = await updateResponse.json();
+      
+      if (updateResponseData) {
+        setUser(updateResponseData);
       }
 
       setStep('complete');
