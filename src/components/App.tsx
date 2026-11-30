@@ -26,14 +26,15 @@ export default function App() {
           return;
         }
 
-        const { supabase } = await import('../config/supabase');
-        
-        // Set a timeout to prevent hanging
+        // Set a quick timeout to prevent hanging on first load
         timeoutId = setTimeout(() => {
-          console.warn('Auth initialization timeout. Proceeding with available session.');
+          console.warn('Auth initialization timeout. Proceeding without full profile load.');
           setSessionLoading(false);
           setMounted(true);
-        }, 8000);
+          setStep('complete');
+        }, 3000); // Reduced to 3 seconds for faster display
+        
+        const { supabase } = await import('../config/supabase');
         
         // Try to restore session from browser storage
         const { data: { session } } = await supabase.auth.getSession();
@@ -48,15 +49,10 @@ export default function App() {
             
             if (userData) {
               setUser(userData as User);
-              setStep('complete');
             }
           } catch (error) {
-            console.error('Failed to load user profile:', error);
-            // User exists in auth but not in users table, skip for now
-            setStep('welcome');
+            console.warn('Could not load user profile, proceeding anyway:', error);
           }
-        } else {
-          setStep('welcome');
         }
         
         // Set up auth state listener for future changes
@@ -75,7 +71,7 @@ export default function App() {
                   setStep('complete');
                 }
               } catch (error) {
-                console.error('Failed to load user profile:', error);
+                console.warn('Could not load user profile:', error);
               }
             } else {
               setUser(null);
@@ -85,8 +81,11 @@ export default function App() {
         );
 
         unsubscribe = () => subscription?.unsubscribe();
+        
+        // Always mark as loaded and mounted
         setSessionLoading(false);
         setMounted(true);
+        setStep('complete');
         
         // Clear timeout if auth completes successfully
         if (timeoutId) {
@@ -97,6 +96,7 @@ export default function App() {
         console.error('Auth error:', error);
         setSessionLoading(false);
         setMounted(true);
+        setStep('complete');
       }
     };
 
