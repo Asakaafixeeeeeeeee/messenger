@@ -1255,7 +1255,7 @@
 }
 
 .tool-btn:hover {
-  background: var(--accent-light, rgba(0, 188, 212, 0.1));
+  background: var(--accent-light, rgba(37, 211, 102, 0.1));
   color: var(--accent-color, #25D366);
 }
 
@@ -2356,7 +2356,7 @@
 
 .members-add-btn:hover:not(:disabled) {
   border-color: var(--accent-color, #25D366);
-  background: rgba(0, 188, 212, 0.05);
+  background: rgba(37, 211, 102, 0.05);
 }
 
 .members-add-btn:disabled {
