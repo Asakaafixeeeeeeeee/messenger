@@ -671,8 +671,8 @@ ORDER BY tablename;`,
   }
 });
 
-// Serve static files after all API routes
-app.use(express.static(join(__dirname, 'dist')));
+// Serve static files after all API routes, skip if not found
+app.use(express.static(join(__dirname, 'dist'), { fallthrough: true }));
 
 app.listen(PORT, async () => {
   console.log(`✓ Messenger app running at http://localhost:${PORT}`);
