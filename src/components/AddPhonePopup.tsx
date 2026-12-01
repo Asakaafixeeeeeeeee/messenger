@@ -52,10 +52,14 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
         throw new Error('Not authenticated');
       }
 
-      await updateUserProfile(userId, {
+      const updateResult = await updateUserProfile(userId, {
         phone_number: normalized,
         phone_verified: true,
       } as any, session.access_token);
+      
+      if (!updateResult) {
+        throw new Error('Failed to update phone number - update returned null');
+      }
       
       console.log('Phone number updated successfully');
 
