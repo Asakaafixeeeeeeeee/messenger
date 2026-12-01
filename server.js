@@ -20,10 +20,6 @@ app.use(express.json());
  * Email sending endpoint - handles all email communications
  * POST /api/send-email
  */
-app.get('/api/test', (req, res) => {
-  res.json({ test: 'server is running version 2024-12-01' });
-});
-
 app.post('/api/send-email', async (req, res) => {
   try {
     if (!resend) {
