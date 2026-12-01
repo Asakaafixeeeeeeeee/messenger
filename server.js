@@ -14,7 +14,6 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
 
 // Middleware
 app.use(express.json());
-app.use(express.static(join(__dirname, 'dist')));
 
 /**
  * Email sending endpoint - handles all email communications
@@ -670,6 +669,9 @@ ORDER BY tablename;`,
     });
   }
 });
+
+// Serve static files after all API routes
+app.use(express.static(join(__dirname, 'dist')));
 
 // SPA fallback - serve index.html for all routes
 app.get(/^/, (req, res) => {
