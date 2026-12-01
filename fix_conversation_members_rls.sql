@@ -12,7 +12,6 @@ CREATE POLICY "Users can view conversation members" ON conversation_members
       SELECT 1 FROM conversation_members cm2
       WHERE cm2.conversation_id = conversation_members.conversation_id
       AND cm2.user_id = auth.uid()
-      AND cm2.left_at IS NULL
     )
   );
 
@@ -29,7 +28,6 @@ CREATE POLICY "Users can be added to conversations" ON conversation_members
       WHERE cm.conversation_id = conversation_members.conversation_id
       AND cm.user_id = auth.uid()
       AND cm.role = 'admin'
-      AND cm.left_at IS NULL
     )
   );
 
@@ -47,6 +45,5 @@ CREATE POLICY "Users can update their membership" ON conversation_members
       WHERE cm.conversation_id = conversation_members.conversation_id
       AND cm.user_id = auth.uid()
       AND cm.role = 'admin'
-      AND cm.left_at IS NULL
     )
   );
