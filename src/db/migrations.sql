@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS users (
   display_name TEXT NOT NULL,
   avatar_url TEXT,
   about TEXT,
+  phone_number TEXT UNIQUE,
+  phone_verified BOOLEAN DEFAULT FALSE,
   is_online BOOLEAN DEFAULT FALSE,
   last_seen TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   show_avatar BOOLEAN DEFAULT TRUE,
@@ -258,3 +260,4 @@ CREATE INDEX idx_conversation_members_conversation_id ON conversation_members(co
 CREATE INDEX idx_statuses_user_id ON statuses(user_id);
 CREATE INDEX idx_statuses_expires_at ON statuses(expires_at);
 CREATE INDEX idx_blocked_users_user_id ON blocked_users(user_id);
+CREATE INDEX idx_users_phone_number ON users(phone_number) WHERE phone_number IS NOT NULL AND phone_verified = TRUE;

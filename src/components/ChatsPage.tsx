@@ -6,9 +6,10 @@ import * as userService from '../utils/userService';
 import CreateGroup from './pages/CreateGroup';
 import CreateChannel from './pages/CreateChannel';
 import CreateCommunity from './pages/CreateCommunity';
+import AddByPhone from './AddByPhone';
 import './ChatsPage.css';
 
-type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'tools' | 'calls' | 'create-group' | 'create-channel' | 'create-community';
+type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'tools' | 'calls' | 'create-group' | 'create-channel' | 'create-community' | 'add-by-phone';
 
 interface User {
   id: string;
@@ -1337,6 +1338,18 @@ export default function ChatsPage() {
 
         <div className="tools-content">
           <div className="tools-section">
+            <h2>Find & Connect</h2>
+            <button className="tool-btn" onClick={() => setCurrentView('add-by-phone')}>
+              <Phone size={20} />
+              <span>Add by Phone Number</span>
+            </button>
+            <button className="tool-btn" onClick={() => setCurrentView('chats-list')}>
+              <MessageSquare size={20} />
+              <span>Find Users</span>
+            </button>
+          </div>
+
+          <div className="tools-section">
             <h2>Group & Channel Management</h2>
             <button className="tool-btn" onClick={() => setCurrentView('create-group')}>
               <Plus size={20} />
@@ -1354,10 +1367,6 @@ export default function ChatsPage() {
 
           <div className="tools-section">
             <h2>Quick Actions</h2>
-            <button className="tool-btn" onClick={() => setCurrentView('chats-list')}>
-              <MessageSquare size={20} />
-              <span>Find Users</span>
-            </button>
             <button className="tool-btn" onClick={() => setCurrentView('updates')}>
               <TrendingUp size={20} />
               <span>View Status</span>
@@ -1429,6 +1438,71 @@ export default function ChatsPage() {
           // Refresh conversations and go back to chat view
           loadConversations();
           setCurrentView('chats-list');
+        }}
+      />
+    );
+  }
+
+  // ============ ADD BY PHONE VIEW ============
+  if (currentView === 'add-by-phone') {
+    return (
+      <AddByPhone
+        onBack={() => setCurrentView('tools')}
+        onUserFound={async (userId: string) => {
+          try {
+            // Get or create direct conversation
+            const { data: conversation, error: convError } = await supabase
+              .from('conversations')
+              .select('id')
+              .eq('type', 'direct')
+              .or(`created_by.eq.${user?.id},created_by.eq.${userId}`)
+              .maybeSingle();
+
+            let conversationId: string;
+
+            if (conversation?.id) {
+              conversationId = conversation.id;
+            } else {
+              // Create new conversation
+              const { data: newConv, error: createError } = await supabase
+                .from('conversations')
+                .insert({
+                  type: 'direct',
+                  created_by: user?.id,
+                })
+                .select('id')
+                .single();
+
+              if (createError) throw createError;
+              conversationId = newConv?.id;
+
+              // Add both users to conversation
+              const { error: memberError } = await supabase
+                .from('conversation_members')
+                .insert([
+                  { conversation_id: conversationId, user_id: user?.id },
+                  { conversation_id: conversationId, user_id: userId },
+                ]);
+
+              if (memberError) throw memberError;
+            }
+
+            // Load the conversation and open it
+            const { data: conv } = await supabase
+              .from('conversations')
+              .select('*')
+              .eq('id', conversationId)
+              .single();
+
+            if (conv) {
+              setSelectedConversation(conv);
+              setCurrentView('chat-detail');
+              loadConversations();
+            }
+          } catch (err) {
+            console.error('Error opening chat:', err);
+            setError('Failed to open chat');
+          }
         }}
       />
     );
