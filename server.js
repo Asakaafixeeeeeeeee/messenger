@@ -9,7 +9,8 @@ const __dirname = dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5173;
 
-// Initialize Resend if API key is available
+// Initialize Resend if API key is available  
+// V2 - Middleware order fix deployed
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 // Middleware
