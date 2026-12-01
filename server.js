@@ -674,8 +674,8 @@ ORDER BY tablename;`,
 // Serve static files after all API routes
 app.use(express.static(join(__dirname, 'dist')));
 
-// SPA fallback - serve index.html for all routes
-app.get(/^/, (req, res) => {
+// SPA fallback - serve index.html ONLY for client-side routes (not /api/*)
+app.get(/^\/(?!api\/)/, (req, res) => {
   res.sendFile(join(__dirname, 'dist', 'index.html'));
 });
 
