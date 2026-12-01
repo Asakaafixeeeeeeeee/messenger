@@ -45,18 +45,28 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
 
       // Use direct Supabase update since RLS policy allows users to update their own records
       console.log('Updating phone number directly with Supabase...');
-      const { error: updateError } = await supabase
+      console.log('User ID:', userId);
+      console.log('Normalized phone:', normalized);
+      
+      const { data, error: updateError } = await supabase
         .from('users')
         .update({
           phone_number: normalized,
           phone_verified: true,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', userId);
+        .eq('id', userId)
+        .select();
+
+      console.log('Update response - data:', data, 'error:', updateError);
 
       if (updateError) {
-        console.error('Update error:', updateError);
+        console.error('Update error details:', updateError);
         throw new Error(updateError.message || 'Failed to update phone number');
+      }
+
+      if (!data || data.length === 0) {
+        throw new Error('Update returned no rows - possible RLS policy issue');
       }
 
       console.log('Phone number updated successfully');
