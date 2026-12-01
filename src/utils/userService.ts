@@ -66,6 +66,8 @@ export const updateUserProfile = async (userId: string, updates: Partial<User>, 
   try {
     // If token is provided, use the backend API (which bypasses RLS)
     if (token) {
+      console.log('updateUserProfile: Using server endpoint, sending:', JSON.stringify(updates));
+      
       const response = await fetch('/api/update-profile', {
         method: 'POST',
         headers: {
@@ -75,12 +77,17 @@ export const updateUserProfile = async (userId: string, updates: Partial<User>, 
         body: JSON.stringify(updates),
       });
 
+      console.log('updateUserProfile: Response status:', response.status, response.statusText);
+      
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to update profile');
+        const errorData = await response.json().catch(() => ({}));
+        const errorMsg = errorData.error || errorData.message || `HTTP ${response.status}: ${response.statusText}`;
+        console.error('updateUserProfile: Server returned error:', errorMsg);
+        throw new Error(errorMsg);
       }
 
       const { data } = await response.json();
+      console.log('updateUserProfile: Successfully updated, data:', data);
       return data;
     }
 
