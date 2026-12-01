@@ -43,22 +43,20 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
     try {
       const normalized = normalizePhoneNumber(phoneNumber, countryCode);
 
-      // Update user's phone number directly
-      console.log('Updating phone number directly...');
-      const { error: updateError } = await supabase
-        .from('users')
-        .update({
-          phone_number: normalized,
-          phone_verified: true,
-        })
-        .eq('id', userId)
-        .select('id');
-
-      if (updateError) {
-        console.error('Update error:', updateError);
-        throw updateError;
+      // Use userService to update phone number  
+      console.log('Calling userService.updateUserProfile...');
+      const { updateUserProfile } = await import('../utils/userService');
+      
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error('Not authenticated');
       }
 
+      await updateUserProfile(userId, {
+        phone_number: normalized,
+        phone_verified: true,
+      } as any, session.access_token);
+      
       console.log('Phone number updated successfully');
 
       // Mark phone prompt as dismissed
@@ -66,12 +64,11 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
       const { error: dismissError } = await supabase
         .from('users')
         .update({ phone_prompt_dismissed: true })
-        .eq('id', userId)
-        .select('id');
+        .eq('id', userId);
 
       if (dismissError) {
         console.error('Error dismissing prompt:', dismissError);
-        // Don't throw here - this is secondary
+        // Don't throw - this is secondary
       }
 
       console.log('Phone prompt dismissed');
