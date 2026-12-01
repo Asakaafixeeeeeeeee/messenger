@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ArrowLeft, Phone } from 'lucide-react';
-import { supabase } from '../config/supabase';
 import { normalizePhoneNumber, searchUserByPhone } from '../utils/phoneService';
 import './ChatsPage.css';
 

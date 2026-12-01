@@ -1451,7 +1451,7 @@ export default function ChatsPage() {
         onUserFound={async (userId: string) => {
           try {
             // Get or create direct conversation
-            const { data: conversation, error: convError } = await supabase
+            const { data: conversation } = await supabase
               .from('conversations')
               .select('id')
               .eq('type', 'direct')
