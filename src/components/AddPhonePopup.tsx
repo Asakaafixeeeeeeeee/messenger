@@ -50,6 +50,7 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
       }
 
       // Call server endpoint to update phone number
+      console.log('Calling /api/update-profile...');
       const response = await fetch('/api/update-profile', {
         method: 'POST',
         headers: {
@@ -62,18 +63,30 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
         }),
       });
 
+      console.log('Response status:', response.status);
+      
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Failed to add phone number');
       }
 
+      console.log('Phone number updated successfully');
+
       // Mark phone prompt as dismissed
-      await supabase
+      console.log('Marking phone prompt as dismissed...');
+      const { error: dismissError } = await supabase
         .from('users')
         .update({ phone_prompt_dismissed: true })
         .eq('id', userId)
         .select('id');
 
+      if (dismissError) {
+        console.error('Error dismissing prompt:', dismissError);
+        throw dismissError;
+      }
+
+      console.log('Phone prompt dismissed');
+      
       // Close popup and notify parent
       onPhoneAdded?.();
       onClose();
