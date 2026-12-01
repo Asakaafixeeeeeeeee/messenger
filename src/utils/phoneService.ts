@@ -8,9 +8,6 @@ export interface PhoneSearchResult {
   phone_number: string;
 }
 
-// Normalize phone number for comparison
-// Accepts: +233XXXXXXXXXX, 0XXXXXXXXXX (Ghana format)
-// Returns: normalized string for comparison
 export const normalizePhoneNumber = (phone: string, countryCode: string = 'GH'): string => {
   // Remove all non-digit characters except +
   let normalized = phone.replace(/[^\d+]/g, '');
@@ -39,6 +36,31 @@ export const normalizePhoneNumber = (phone: string, countryCode: string = 'GH'):
   }
 
   return normalized;
+};
+
+// Validate phone number format
+export const validatePhoneNumber = (phone: string, countryCode: string = 'GH'): boolean => {
+  if (!phone || !phone.trim()) return false;
+
+  const normalized = normalizePhoneNumber(phone, countryCode);
+
+  if (countryCode === 'GH') {
+    return /^\+233\d{9}$/.test(normalized);
+  }
+
+  if (countryCode === 'NG') {
+    return /^\+234\d{10}$/.test(normalized);
+  }
+
+  if (countryCode === 'US') {
+    return /^\+1\d{10}$/.test(normalized);
+  }
+
+  if (countryCode === 'UK') {
+    return /^\+44\d{10}$/.test(normalized);
+  }
+
+  return false;
 };
 
 // Search for user by phone number

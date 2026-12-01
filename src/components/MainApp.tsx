@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Plus, ArrowLeft, Paperclip, Smile, Send, Mic, MoreVertical, Search, X, Check, Clock, Play, MessageSquare, TrendingUp, Zap, Cog, Phone, Wrench, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { supabase } from '../config/supabase';
+import AddPhonePopup from './AddPhonePopup';
 import './MainApp.css';
 
 type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'calls' | 'tools' | 'settings' | 'new-chat' | 'group-info';
@@ -61,6 +62,7 @@ export default function MainApp() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploadingStatus, setIsUploadingStatus] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showPhonePopup, setShowPhonePopup] = useState(false);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioDataRef = useRef<Blob[]>([]);
@@ -73,6 +75,29 @@ export default function MainApp() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Check if user needs to add phone number
+  useEffect(() => {
+    const checkPhoneStatus = async () => {
+      if (!user?.id) return;
+
+      try {
+        const { data } = await supabase
+          .from('users')
+          .select('phone_number, phone_prompt_dismissed')
+          .eq('id', user.id)
+          .single();
+
+        if (data && !data.phone_number && !data.phone_prompt_dismissed) {
+          setShowPhonePopup(true);
+        }
+      } catch (err) {
+        console.error('Error checking phone status:', err);
+      }
+    };
+
+    checkPhoneStatus();
+  }, [user?.id]);
 
   const handleSelectConversation = (conversation: any) => {
     setSelectedConversation(conversation);
@@ -1162,7 +1187,15 @@ export default function MainApp() {
 
   // ============ DESKTOP: Two-panel layout ============
   return (
-    <div className="desktop-container">
+    <>
+      {showPhonePopup && user?.id && (
+        <AddPhonePopup
+          userId={user.id}
+          onClose={() => setShowPhonePopup(false)}
+          onPhoneAdded={() => setShowPhonePopup(false)}
+        />
+      )}
+      <div className="desktop-container">
       <div className="sidebar">
         <div className="sidebar-header">
           <h1>Chats</h1>
@@ -1303,5 +1336,6 @@ export default function MainApp() {
         )}
       </div>
     </div>
+    </>
   );
 }
