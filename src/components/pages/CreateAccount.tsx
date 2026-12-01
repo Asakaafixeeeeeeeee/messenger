@@ -1,19 +1,31 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { validateEmail, validatePassword } from '../../utils/validation';
+import { normalizePhoneNumber } from '../../utils/phoneService';
 import './Auth.css';
 
 interface CreateAccountProps {
   onBack: () => void;
-  onContinue: (displayName: string, email: string, password: string) => Promise<void>;
+  onContinue: (displayName: string, email: string, password: string, phoneNumber?: string, countryCode?: string) => Promise<void>;
 }
 
 export default function CreateAccount({ onBack, onContinue }: CreateAccountProps) {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [countryCode, setCountryCode] = useState('GH');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const COUNTRY_CODES = [
+    { code: 'GH', name: '+233 Ghana', placeholder: '0XX XXX XXXX' },
+    { code: 'NG', name: '+234 Nigeria', placeholder: '0XX XXX XXXX' },
+    { code: 'US', name: '+1 United States', placeholder: '(XXX) XXX-XXXX' },
+    { code: 'UK', name: '+44 United Kingdom', placeholder: 'XXXX XXXXXX' },
+  ];
+
+  const currentCountry = COUNTRY_CODES.find(c => c.code === countryCode) || COUNTRY_CODES[0];
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -34,6 +46,16 @@ export default function CreateAccount({ onBack, onContinue }: CreateAccountProps
       newErrors.password = 'Password must be at least 6 characters';
     }
 
+    // Phone is optional, but if provided, validate it
+    if (phoneNumber.trim()) {
+      if (countryCode === 'GH') {
+        const normalized = normalizePhoneNumber(phoneNumber, countryCode);
+        if (!/^\+233\d{9}$/.test(normalized)) {
+          newErrors.phoneNumber = 'Invalid Ghana phone number';
+        }
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -45,7 +67,13 @@ export default function CreateAccount({ onBack, onContinue }: CreateAccountProps
 
     setLoading(true);
     try {
-      await onContinue(displayName, email, password);
+      await onContinue(
+        displayName,
+        email,
+        password,
+        phoneNumber.trim() ? phoneNumber : undefined,
+        phoneNumber.trim() ? countryCode : undefined
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An error occurred';
       setErrors({ form: message });
@@ -118,6 +146,44 @@ export default function CreateAccount({ onBack, onContinue }: CreateAccountProps
               className={`auth-input ${errors.password ? 'has-error' : ''}`}
             />
             {errors.password && <span className="field-error">{errors.password}</span>}
+          </div>
+
+          <div className="form-group">
+            <label className="auth-label">Phone Number (Optional)</label>
+            <div className="phone-input-wrapper">
+              <select
+                value={countryCode}
+                onChange={(e) => {
+                  setCountryCode(e.target.value);
+                  if (errors.phoneNumber) {
+                    setErrors({ ...errors, phoneNumber: '' });
+                  }
+                }}
+                disabled={loading}
+                className="auth-country-select"
+              >
+                {COUNTRY_CODES.map(country => (
+                  <option key={country.code} value={country.code}>
+                    {country.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="tel"
+                placeholder={currentCountry.placeholder}
+                value={phoneNumber}
+                onChange={(e) => {
+                  setPhoneNumber(e.target.value);
+                  if (errors.phoneNumber) {
+                    setErrors({ ...errors, phoneNumber: '' });
+                  }
+                }}
+                disabled={loading}
+                className={`auth-input ${errors.phoneNumber ? 'has-error' : ''}`}
+                autoComplete="tel"
+              />
+            </div>
+            {errors.phoneNumber && <span className="field-error">{errors.phoneNumber}</span>}
           </div>
 
           <button 

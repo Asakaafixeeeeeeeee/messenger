@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { ArrowLeft, Upload, Check, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Upload, Check, AlertCircle, Plus } from 'lucide-react';
 import { supabase } from '../../config/supabase';
 import { useAuthStore } from '../../stores/authStore';
 import '../ChatsPage.css';
@@ -85,6 +85,7 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
           name: groupName,
           avatar_url: photoUrl,
           created_by: user.id,
+          permissions: permissions,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
@@ -148,87 +149,112 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
   return (
     <div className="creation-container">
       <div className="creation-header">
-        <button onClick={onBack} className="back-btn">
+        <button onClick={onBack} className="back-btn" disabled={loading}>
           <ArrowLeft size={24} />
         </button>
-        <h1>Create Group</h1>
-        <div />
-      </div>
-
-      <div className="creation-card">
-        {error && (
-          <div className="verification-error">
-            <AlertCircle size={18} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div className="form-group">
-          <label>Group Name *</label>
-          <input
-            type="text"
-            placeholder="Enter group name"
-            value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
-            disabled={loading}
-            className="auth-input"
-            maxLength={50}
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Group Photo (Optional)</label>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={loading}
-            className="photo-upload-btn"
-          >
-            <Upload size={20} />
-            <span>{photoUrl ? 'Change Photo' : 'Choose Photo'}</span>
-          </button>
-          {photoUrl && <img src={photoUrl} alt="Group photo" className="photo-preview" />}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoSelect}
-            style={{ display: 'none' }}
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Message Permissions</label>
-          <div className="radio-group">
-            <label className="radio-option">
-              <input
-                type="radio"
-                value="everyone"
-                checked={permissions === 'everyone'}
-                onChange={(e) => setPermissions(e.target.value as 'everyone' | 'admins')}
-                disabled={loading}
-              />
-              <span>Everyone can send messages</span>
-            </label>
-            <label className="radio-option">
-              <input
-                type="radio"
-                value="admins"
-                checked={permissions === 'admins'}
-                onChange={(e) => setPermissions(e.target.value as 'everyone' | 'admins')}
-                disabled={loading}
-              />
-              <span>Only admins can send messages</span>
-            </label>
-          </div>
-        </div>
-
+        <h1>New group</h1>
         <button
           onClick={handleCreateGroup}
           disabled={loading || !groupName.trim()}
-          className="auth-button"
+          className="create-btn"
         >
-          {loading ? 'Creating...' : 'Create Group'}
+          {loading ? '...' : 'Create'}
         </button>
+      </div>
+
+      <div className="creation-content safe-area">
+        <div className="creation-card">
+          {error && (
+            <div className="verification-error">
+              <AlertCircle size={18} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Photo + Name Section */}
+          <div className="creation-form-section">
+            <div className="creation-form-row">
+              <div className="creation-photo-section">
+                <div className="photo-placeholder">
+                  {photoUrl ? (
+                    <img src={photoUrl} alt="Group photo" />
+                  ) : (
+                    '📷'
+                  )}
+                </div>
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={loading}
+                  className="photo-upload-btn"
+                >
+                  <Upload size={16} />
+                  <span>{photoUrl ? 'Change' : 'Add photo'}</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoSelect}
+                  style={{ display: 'none' }}
+                />
+              </div>
+
+              <div className="creation-form-col">
+                <div className="form-group">
+                  <label>Group name *</label>
+                  <input
+                    type="text"
+                    placeholder="Group name"
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                    disabled={loading}
+                    className="auth-input"
+                    maxLength={50}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Permissions Section */}
+          <div className="creation-form-section">
+            <h3>Group Permissions</h3>
+            <div className="permissions-section">
+              <div className="radio-group">
+                <label className="radio-option">
+                  <input
+                    type="radio"
+                    value="everyone"
+                    checked={permissions === 'everyone'}
+                    onChange={(e) => setPermissions(e.target.value as 'everyone' | 'admins')}
+                    disabled={loading}
+                  />
+                  <span>Everyone can send messages</span>
+                </label>
+                <label className="radio-option">
+                  <input
+                    type="radio"
+                    value="admins"
+                    checked={permissions === 'admins'}
+                    onChange={(e) => setPermissions(e.target.value as 'everyone' | 'admins')}
+                    disabled={loading}
+                  />
+                  <span>Only admins can send messages</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Members Section */}
+          <div className="creation-form-section">
+            <h3>Members</h3>
+            <p className="members-info">MEMBERS: 0 OF 1,499</p>
+            <button className="members-add-btn" disabled={loading}>
+              <Plus size={20} />
+              <span>Add</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
