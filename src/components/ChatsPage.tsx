@@ -186,7 +186,7 @@ export default function ChatsPage() {
           .from('users')
           .select('phone_number, phone_verified, phone_prompt_dismissed')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
 
         if (error) {
           console.error('Error checking phone prompt:', error);
@@ -194,7 +194,7 @@ export default function ChatsPage() {
         }
 
         // Show popup if user has no phone number and hasn't dismissed the prompt
-        const shouldShowPrompt = !userData?.phone_number && !userData?.phone_prompt_dismissed;
+        const shouldShowPrompt = userData && !userData?.phone_number && !userData?.phone_prompt_dismissed;
         
         if (shouldShowPrompt) {
           setShowPhonePopup(true);

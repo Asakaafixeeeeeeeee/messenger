@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS users (
   about TEXT,
   phone_number TEXT UNIQUE,
   phone_verified BOOLEAN DEFAULT FALSE,
+  country_code TEXT DEFAULT 'GH',
+  phone_prompt_dismissed BOOLEAN DEFAULT FALSE,
+  phone_added_at TIMESTAMPTZ,
   is_online BOOLEAN DEFAULT FALSE,
   last_seen TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   show_avatar BOOLEAN DEFAULT TRUE,
@@ -136,6 +139,12 @@ CREATE TABLE IF NOT EXISTS notification_settings (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Add missing columns to users table for existing databases
+-- These are safe to run multiple times (IF NOT EXISTS)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS country_code TEXT DEFAULT 'GH';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_prompt_dismissed BOOLEAN DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_added_at TIMESTAMPTZ;
 
 -- Enable Row Level Security
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
