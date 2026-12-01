@@ -1,13 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { Camera, ChevronRight } from 'lucide-react';
+import { Camera, ChevronLeft, AlertCircle } from 'lucide-react';
 import './Auth.css';
 
 interface FinishProfileProps {
   onContinue: (profilePhoto?: File) => Promise<void>;
   onSkip: () => Promise<void>;
+  onBack?: () => void;
 }
 
-export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps) {
+export default function FinishProfile({ onContinue, onSkip, onBack }: FinishProfileProps) {
   const [profilePhoto, setProfilePhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,6 +38,14 @@ export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps
     setError(null);
   };
 
+  const handleRemovePhoto = () => {
+    setProfilePhoto(null);
+    setPreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleContinue = async () => {
     setLoading(true);
     try {
@@ -60,16 +69,55 @@ export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <h1 className="auth-title">Finish your profile</h1>
-        <p className="auth-description">Add a photo (optional)</p>
+    <div className="registration-screen">
+      {/* Header */}
+      <div className="registration-header">
+        {onBack ? (
+          <button 
+            type="button"
+            className="registration-header-back"
+            onClick={onBack}
+            disabled={loading}
+          >
+            <ChevronLeft size={24} />
+          </button>
+        ) : (
+          <div style={{ width: 44 }} />
+        )}
+        <h1>Add Photo</h1>
+        <div style={{ width: 44 }} />
+      </div>
 
-        <div className="profile-setup-content">
-          {error && <div className="auth-error">{error}</div>}
+      {/* Content */}
+      <div className="registration-content">
+        <div className="registration-form">
+          {/* Title and description */}
+          <div>
+            <h2 className="registration-form-title">Add a Profile Photo</h2>
+            <p className="registration-form-description">
+              Make your profile more personal with a photo (optional)
+            </p>
+          </div>
 
-          {/* Profile Photo */}
-          <div className="photo-section">
+          {/* Error message */}
+          {error && (
+            <div className="registration-error">
+              <AlertCircle size={18} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Photo Upload Section */}
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 20,
+            padding: '32px 24px',
+            background: '#f9fafb',
+            borderRadius: 12,
+            border: '1px solid #f0f0f0',
+          }}>
             <input
               type="file"
               accept="image/*"
@@ -78,47 +126,91 @@ export default function FinishProfile({ onContinue, onSkip }: FinishProfileProps
               hidden
             />
 
-            <button
-              type="button"
-              className="photo-button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={loading}
-            >
-              {preview ? (
-                <img src={preview} alt="Profile" className="photo-preview" />
-              ) : (
-                <>
-                  <Camera size={40} />
-                  <span>Add photo</span>
-                </>
-              )}
-            </button>
+            {preview ? (
+              <>
+                <div className="profile-photo-preview">
+                  <img src={preview} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
+
+                <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+                  <button
+                    type="button"
+                    className="profile-photo-upload-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={loading}
+                    style={{ flex: 1 }}
+                  >
+                    <Camera size={18} />
+                    Change
+                  </button>
+                  <button
+                    type="button"
+                    className="profile-photo-upload-btn"
+                    onClick={handleRemovePhoto}
+                    disabled={loading}
+                    style={{ 
+                      flex: 1,
+                      color: '#ef4444',
+                      borderColor: '#fecaca'
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="profile-photo-upload-btn"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={loading}
+                style={{
+                  width: '100%',
+                  padding: '24px 20px',
+                  gap: 12,
+                  flexDirection: 'column',
+                  borderColor: '#25D366',
+                  color: '#25D366'
+                }}
+              >
+                <Camera size={32} />
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontWeight: 600, fontSize: 16 }}>Tap to Upload Photo</div>
+                  <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>or drag & drop</div>
+                </div>
+              </button>
+            )}
+
+            <p style={{ 
+              fontSize: 12, 
+              color: '#999', 
+              textAlign: 'center' 
+            }}>
+              JPG or PNG, max 5MB
+            </p>
           </div>
 
-          {/* Action Buttons */}
-          <div className="profile-actions">
+          {/* Actions */}
+          <div className="registration-actions">
             <button
               onClick={handleContinue}
               disabled={loading}
-              className="auth-button"
+              className="registration-action-primary"
             >
               {loading ? (
                 <>
-                  <span className="button-loader" />
+                  <span className="registration-loading-spinner" />
                   Saving...
                 </>
               ) : (
-                <>
-                  Continue
-                  <ChevronRight size={20} />
-                </>
+                'Continue'
               )}
             </button>
 
             <button
               onClick={handleSkip}
               disabled={loading}
-              className="auth-link-button"
+              className="registration-action-secondary"
             >
               Skip for now
             </button>

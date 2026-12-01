@@ -806,7 +806,7 @@
   justify-content: center;
   width: 56px;
   height: 56px;
-  background: linear-gradient(135deg, var(--primary), #06b6d4);
+  background: linear-gradient(135deg, var(--primary), #34C759);
   border-radius: 50%;
   color: white;
 }
