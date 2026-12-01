@@ -78,21 +78,29 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
       setError(null);
 
       // Create conversation (group)
+      const conversationData: any = {
+        type: 'group',
+        name: groupName,
+        avatar_url: photoUrl,
+        created_by: user.id,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      // Only add permissions if the column exists on the backend
+      // This will be: conversationData.permissions = permissions;
+      // For now, we store it locally and handle via app logic
+
       const { data: conversation, error: conversationError } = await supabase
         .from('conversations')
-        .insert({
-          type: 'group',
-          name: groupName,
-          avatar_url: photoUrl,
-          created_by: user.id,
-          permissions: permissions,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        })
+        .insert(conversationData)
         .select()
         .single();
 
-      if (conversationError) throw conversationError;
+      if (conversationError) {
+        console.error('Conversation creation error:', conversationError);
+        throw conversationError;
+      }
 
       // Add creator as admin member
       const { error: memberError } = await supabase
@@ -104,7 +112,10 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
           joined_at: new Date().toISOString(),
         });
 
-      if (memberError) throw memberError;
+      if (memberError) {
+        console.error('Member add error:', memberError);
+        throw memberError;
+      }
 
       // Create a system message
       await supabase
@@ -124,7 +135,9 @@ export default function CreateGroup({ onBack, onGroupCreated }: CreateGroupProps
       setSuccess(true);
       setTimeout(() => onGroupCreated(conversation.id), 1500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create group');
+      const errorMsg = err instanceof Error ? err.message : 'Failed to create group';
+      console.error('Full error:', err);
+      setError(errorMsg);
     } finally {
       setLoading(false);
     }
