@@ -43,31 +43,20 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
     try {
       const normalized = normalizePhoneNumber(phoneNumber, countryCode);
 
-      // Get authentication token
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError || !session?.access_token) {
-        throw new Error('Not authenticated');
-      }
-
-      // Call server endpoint to update phone number
-      console.log('Calling /api/update-profile...');
-      const response = await fetch('/api/update-profile', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
+      // Update user's phone number directly
+      console.log('Updating phone number directly...');
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({
           phone_number: normalized,
           phone_verified: true,
-        }),
-      });
+        })
+        .eq('id', userId)
+        .select('id');
 
-      console.log('Response status:', response.status);
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to add phone number');
+      if (updateError) {
+        console.error('Update error:', updateError);
+        throw updateError;
       }
 
       console.log('Phone number updated successfully');
@@ -82,11 +71,11 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
 
       if (dismissError) {
         console.error('Error dismissing prompt:', dismissError);
-        throw dismissError;
+        // Don't throw here - this is secondary
       }
 
       console.log('Phone prompt dismissed');
-      
+
       // Close popup and notify parent
       onPhoneAdded?.();
       onClose();
