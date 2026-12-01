@@ -43,19 +43,36 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
     try {
       const normalized = normalizePhoneNumber(phoneNumber, countryCode);
 
-      // Update user's phone number in the database
-      const { error: updateError } = await supabase
-        .from('users')
-        .update({
+      // Get authentication token
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) {
+        throw new Error('Not authenticated');
+      }
+
+      // Call server endpoint to update phone number
+      const response = await fetch('/api/update-profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
           phone_number: normalized,
           phone_verified: true,
-          country_code: countryCode,
-          phone_prompt_dismissed: true,
-        })
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to add phone number');
+      }
+
+      // Mark phone prompt as dismissed
+      await supabase
+        .from('users')
+        .update({ phone_prompt_dismissed: true })
         .eq('id', userId)
         .select('id');
-
-      if (updateError) throw updateError;
 
       // Close popup and notify parent
       onPhoneAdded?.();
