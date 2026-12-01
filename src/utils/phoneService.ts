@@ -132,7 +132,8 @@ export const updatePhoneNumber = async (
         country_code: countryCode,
         phone_added_at: new Date().toISOString(),
       })
-      .eq('id', userId);
+      .eq('id', userId)
+      .select('id');
 
     if (error) throw error;
     return true;
@@ -151,7 +152,8 @@ export const dismissPhonePrompt = async (userId: string): Promise<boolean> => {
         phone_prompt_dismissed: true,
         phone_prompt_dismissed_at: new Date().toISOString(),
       })
-      .eq('id', userId);
+      .eq('id', userId)
+      .select('id');
 
     if (error) throw error;
     return true;

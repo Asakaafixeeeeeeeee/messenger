@@ -104,7 +104,8 @@ export default function EmailVerification({
         await supabase
           .from('users')
           .update({ email_verified: true })
-          .eq('id', userId);
+          .eq('id', userId)
+          .select('id');
       }
 
       setVerified(true);

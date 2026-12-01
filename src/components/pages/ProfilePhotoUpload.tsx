@@ -73,7 +73,8 @@ export default function ProfilePhotoUpload({ userId, onComplete, onSkip }: Profi
           avatar_url: publicUrl,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('id');
 
       if (updateError) throw updateError;
 

@@ -52,7 +52,8 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
           country_code: countryCode,
           phone_prompt_dismissed: true,
         })
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('id');
 
       if (updateError) throw updateError;
 
@@ -74,7 +75,8 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
       const { error } = await supabase
         .from('users')
         .update({ phone_prompt_dismissed: true })
-        .eq('id', userId);
+        .eq('id', userId)
+        .select('id');
 
       if (error) throw error;
       onClose();
