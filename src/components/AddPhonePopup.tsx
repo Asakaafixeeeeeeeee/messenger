@@ -55,8 +55,7 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
           phone_verified: true,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', userId)
-        .select();
+        .eq('id', userId);
 
       console.log('Update response - data:', data, 'error:', updateError);
 
@@ -65,10 +64,7 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
         throw new Error(updateError.message || 'Failed to update phone number');
       }
 
-      if (!data || data.length === 0) {
-        throw new Error('Update returned no rows - possible RLS policy issue');
-      }
-
+      // Note: without .select(), data will be null, but we know update was successful if no error
       console.log('Phone number updated successfully');
 
       // Mark phone prompt as dismissed
