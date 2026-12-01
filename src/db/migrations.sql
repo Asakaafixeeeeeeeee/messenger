@@ -151,14 +151,23 @@ ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification_settings ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for users
+-- Allow viewing own profile
 CREATE POLICY "Users can view their own profile" ON users
   FOR SELECT USING (auth.uid() = id);
 
-CREATE POLICY "Users can search other users" ON users
-  FOR SELECT USING (auth.uid() IS NOT NULL);
+-- Allow viewing all user profiles (for search/discovery)
+CREATE POLICY "Users can view all user profiles for search" ON users
+  FOR SELECT USING (TRUE);
 
+-- Allow authenticated users to insert their own profile (during signup)
+CREATE POLICY "Users can create their own profile" ON users
+  FOR INSERT WITH CHECK (auth.uid() = id);
+
+-- Allow users to update their own profile
 CREATE POLICY "Users can update their own profile" ON users
-  FOR UPDATE USING (auth.uid() = id);
+  FOR UPDATE 
+  USING (auth.uid() = id)
+  WITH CHECK (auth.uid() = id);
 
 -- RLS Policies for conversations
 CREATE POLICY "Users can view conversations they're part of" ON conversations
