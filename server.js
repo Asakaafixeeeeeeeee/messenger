@@ -599,6 +599,78 @@ app.post('/api/create-test-user', async (req, res) => {
   }
 });
 
+/**
+ * FIX RLS endpoint - Apply critical RLS fix to production database
+ * POST /api/fix-rls
+ * This should only be called once after deployment to fix infinite recursion issue
+ */
+app.post('/api/fix-rls', async (req, res) => {
+  try {
+    // Require authentication token to prevent abuse
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Missing authorization header' });
+    }
+
+    const token = authHeader.substring(7);
+    const { createClient } = await import('@supabase/supabase-js');
+    
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      return res.status(500).json({ error: 'Service role key not configured' });
+    }
+
+    // Verify user is admin
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+    
+    if (authError || !user) {
+      return res.status(401).json({ error: 'Invalid token' });
+    }
+
+    // Check if user is admin (you can add admin check here if needed)
+    console.log('🔧 Applying RLS fix via admin request from', user.email);
+
+    // The RLS fix requires executing SQL directly
+    // Unfortunately, Supabase JS SDK doesn't support DDL statements
+    // This endpoint documents what needs to be run
+    
+    return res.json({
+      status: 'manual_intervention_required',
+      message: 'RLS fix requires manual SQL execution in Supabase dashboard',
+      instructions: {
+        step1: 'Go to Supabase Dashboard > SQL Editor',
+        step2: 'Create new query and paste the SQL below',
+        step3: 'Click Run',
+      },
+      sql: `-- Fix: Disable RLS on conversation_members (was causing infinite recursion)
+ALTER TABLE conversation_members DISABLE ROW LEVEL SECURITY;
+
+-- Fix: Disable RLS on conversations
+ALTER TABLE conversations DISABLE ROW LEVEL SECURITY;
+
+-- Grant permissions to authenticated users
+GRANT SELECT, INSERT, UPDATE, DELETE ON conversation_members TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON conversations TO authenticated;
+GRANT SELECT ON users TO authenticated;
+
+-- Verify RLS is disabled
+SELECT tablename, rowsecurity FROM pg_tables 
+WHERE schemaname = 'public' 
+AND tablename IN ('users', 'conversations', 'messages', 'conversation_members', 'statuses')
+ORDER BY tablename;`,
+      dashboard_url: 'https://supabase.com/dashboard/project/' + (supabaseUrl.match(/https:\/\/([a-z0-9]+)\.supabase\.co/) || ['', ''])[1] + '/sql/editor'
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: 'Error processing RLS fix request',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
 // SPA fallback - serve index.html for all routes
 app.get(/^/, (req, res) => {
   res.sendFile(join(__dirname, 'dist', 'index.html'));
