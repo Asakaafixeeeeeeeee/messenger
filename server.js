@@ -597,7 +597,7 @@ app.post('/api/create-test-user', async (req, res) => {
 });
 
 // SPA fallback - serve index.html for all routes
-app.get('*', (req, res) => {
+app.get(/^/, (req, res) => {
   res.sendFile(join(__dirname, 'dist', 'index.html'));
 });
 
