@@ -17,12 +17,20 @@ export const normalizePhoneNumber = (phone: string, countryCode: string = 'GH'):
     return normalized;
   }
 
-  // Handle Ghana local format (0XXXXXXXXXX -> +233XXXXXXXXXX)
-  if (countryCode === 'GH' && normalized.startsWith('0')) {
-    return '+233' + normalized.substring(1);
+  // Handle Ghana local format
+  if (countryCode === 'GH') {
+    // Accept 10 digits with leading 0 (0XXXXXXXXX) OR 9 digits without (XXXXXXXXX)
+    // Both should become +233XXXXXXXXX (9 digits after country code)
+    if (normalized.startsWith('0') && normalized.length === 10) {
+      return '+233' + normalized.substring(1);
+    } else if (!normalized.startsWith('0') && normalized.length === 9) {
+      return '+233' + normalized;
+    }
+    // Invalid format
+    return normalized;
   }
 
-  // Add country code if not present
+  // Add country code if not present for other countries
   const countryCodeMap: Record<string, string> = {
     'GH': '+233',
     'US': '+1',
@@ -45,6 +53,7 @@ export const validatePhoneNumber = (phone: string, countryCode: string = 'GH'): 
   const normalized = normalizePhoneNumber(phone, countryCode);
 
   if (countryCode === 'GH') {
+    // After normalization, Ghana numbers should be +233 followed by exactly 9 digits
     return /^\+233\d{9}$/.test(normalized);
   }
 

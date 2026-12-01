@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../../config/supabase';
 import { validateEmail, validatePassword, validateUsername } from '../../utils/validation';
+import { normalizePhoneNumber, validatePhoneNumber } from '../../utils/phoneService';
 import './Auth.css';
 import { ChevronLeft, AlertCircle, CheckCircle2 } from 'lucide-react';
 
@@ -37,24 +38,8 @@ export default function SignUp({ onNavigateToSignIn, onNavigateToVerification }:
   const [success, setSuccess] = useState(false);
 
   // Normalize Ghanaian phone number format
-  const normalizePhoneNumber = (phoneNum: string, country: CountryCode): string => {
-    const cleaned = phoneNum.replace(/\D/g, '');
-    
-    if (country.code === 'GH') {
-      // Ghana: Convert 0XX... to +233XX...
-      if (cleaned.startsWith('0')) {
-        return '+233' + cleaned.substring(1);
-      } else if (cleaned.startsWith('233')) {
-        return '+' + cleaned;
-      }
-    }
-    
-    // Other countries
-    if (!cleaned.startsWith(country.dialCode.replace('+', ''))) {
-      return country.dialCode + cleaned;
-    }
-    
-    return '+' + cleaned;
+  const getCountryCodeForPhoneService = (country: CountryCode): string => {
+    return country.code;
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -70,6 +55,13 @@ export default function SignUp({ onNavigateToSignIn, onNavigateToVerification }:
       if (!phone.trim()) {
         throw new Error('Phone number is required');
       }
+
+      // Validate phone number format
+      const countryCodeStr = getCountryCodeForPhoneService(countryCode);
+      if (!validatePhoneNumber(phone, countryCodeStr)) {
+        throw new Error(`Invalid phone number format for ${countryCode.name}`);
+      }
+
       if (!validateUsername(username)) {
         throw new Error('Username must be 3-20 characters (letters, numbers, underscore, hyphen)');
       }
@@ -82,7 +74,7 @@ export default function SignUp({ onNavigateToSignIn, onNavigateToVerification }:
       }
 
       // Normalize phone number
-      const normalizedPhone = normalizePhoneNumber(phone, countryCode);
+      const normalizedPhone = normalizePhoneNumber(phone, countryCodeStr);
 
       // Check username availability
       const { data: existingUser } = await supabase

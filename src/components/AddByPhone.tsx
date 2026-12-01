@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, Phone } from 'lucide-react';
-import { normalizePhoneNumber, searchUserByPhone } from '../utils/phoneService';
+import { validatePhoneNumber, searchUserByPhone } from '../utils/phoneService';
 import './ChatsPage.css';
 
 interface AddByPhoneProps {
@@ -25,23 +25,13 @@ export default function AddByPhone({ onBack, onUserFound }: AddByPhoneProps) {
 
   const currentCountry = COUNTRY_CODES.find(c => c.code === countryCode) || COUNTRY_CODES[0];
 
-  const validatePhoneNumber = (phone: string): boolean => {
-    const normalized = normalizePhoneNumber(phone, countryCode);
-    // Ghana format: +233 followed by 9 digits
-    if (countryCode === 'GH') {
-      return /^\+233\d{9}$/.test(normalized);
-    }
-    // Basic check for other countries
-    return normalized.replace(/\D/g, '').length >= 10;
-  };
-
   const handleSearch = async () => {
     if (!phoneNumber.trim()) {
       setError('Please enter a phone number');
       return;
     }
 
-    if (!validatePhoneNumber(phoneNumber)) {
+    if (!validatePhoneNumber(phoneNumber, countryCode)) {
       if (countryCode === 'GH') {
         setError('Invalid Ghana phone number. Use 0XX XXX XXXX or +233XX XXX XXXX format.');
       } else {
