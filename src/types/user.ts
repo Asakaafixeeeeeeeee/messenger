@@ -12,6 +12,9 @@ export interface User {
   show_avatar: boolean;
   show_about: boolean;
   show_last_seen: boolean;
+  phone_number?: string;
+  phone_verified?: boolean;
+  phone_prompt_dismissed?: boolean;
 }
 
 export interface Profile extends User {

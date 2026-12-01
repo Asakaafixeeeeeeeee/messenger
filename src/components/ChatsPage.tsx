@@ -7,17 +7,11 @@ import CreateGroup from './pages/CreateGroup';
 import CreateChannel from './pages/CreateChannel';
 import CreateCommunity from './pages/CreateCommunity';
 import AddByPhone from './AddByPhone';
+import AddPhonePopup from './AddPhonePopup';
+import type { User } from '../types/user';
 import './ChatsPage.css';
 
 type ViewState = 'chats-list' | 'chat-detail' | 'updates' | 'settings' | 'tools' | 'calls' | 'create-group' | 'create-channel' | 'create-community' | 'add-by-phone';
-
-interface User {
-  id: string;
-  display_name: string;
-  username: string;
-  avatar_url?: string;
-  email: string;
-}
 
 interface Message {
   id: string;
@@ -121,6 +115,8 @@ export default function ChatsPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
+  const [showPhonePopup, setShowPhonePopup] = useState(false);
+  const [userPhoneNumber, setUserPhoneNumber] = useState<string | null>(user?.phone_number || null);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -178,6 +174,41 @@ export default function ChatsPage() {
     const total = conversations.reduce((sum, conv) => sum + (conv.unread_count || 0), 0);
     setTotalUnreadCount(total);
   }, [conversations]);
+
+  // Check if user should see the phone prompt
+  useEffect(() => {
+    const checkPhonePrompt = async () => {
+      if (!user?.id) return;
+      
+      try {
+        // Fetch fresh user data to check phone_prompt_dismissed
+        const { data: userData, error } = await supabase
+          .from('users')
+          .select('phone_number, phone_verified, phone_prompt_dismissed')
+          .eq('id', user.id)
+          .single();
+
+        if (error) {
+          console.error('Error checking phone prompt:', error);
+          return;
+        }
+
+        // Show popup if user has no phone number and hasn't dismissed the prompt
+        const shouldShowPrompt = !userData?.phone_number && !userData?.phone_prompt_dismissed;
+        
+        if (shouldShowPrompt) {
+          setShowPhonePopup(true);
+        }
+        
+        // Update the displayed phone number
+        setUserPhoneNumber(userData?.phone_number || null);
+      } catch (err) {
+        console.error('Error in checkPhonePrompt:', err);
+      }
+    };
+
+    checkPhonePrompt();
+  }, [user?.id]);
 
   const loadConversations = async () => {
     if (!user?.id) return;
@@ -1114,6 +1145,27 @@ export default function ChatsPage() {
           </div>
 
           <div className="settings-section">
+            <h2>Account</h2>
+            <div className="settings-option-group">
+              <label className="settings-label">Phone Number</label>
+              <div className="phone-display">
+                {userPhoneNumber ? (
+                  <div className="phone-info">
+                    <p className="phone-number">{userPhoneNumber}</p>
+                    <button className="phone-edit-btn" onClick={() => setShowPhonePopup(true)}>
+                      Edit
+                    </button>
+                  </div>
+                ) : (
+                  <button className="add-phone-btn" onClick={() => setShowPhonePopup(true)}>
+                    <Phone size={16} /> Add Phone Number
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="settings-section">
             <h2>Chats</h2>
             <label className="settings-option">
               <input type="checkbox" defaultChecked />
@@ -1225,6 +1277,33 @@ export default function ChatsPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Add Phone Number Popup */}
+        {showPhonePopup && user?.id && (
+          <AddPhonePopup
+            userId={user.id}
+            onClose={() => setShowPhonePopup(false)}
+            onPhoneAdded={() => {
+              // Refresh phone number display
+              setUserPhoneNumber(null);
+              const checkPhonePrompt = async () => {
+                try {
+                  const { data: userData } = await supabase
+                    .from('users')
+                    .select('phone_number')
+                    .eq('id', user.id)
+                    .single();
+                  if (userData?.phone_number) {
+                    setUserPhoneNumber(userData.phone_number);
+                  }
+                } catch (err) {
+                  console.error('Error refreshing phone number:', err);
+                }
+              };
+              checkPhonePrompt();
+            }}
+          />
         )}
 
         {/* Hidden avatar input */}
