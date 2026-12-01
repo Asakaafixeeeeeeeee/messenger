@@ -43,31 +43,32 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
     try {
       const normalized = normalizePhoneNumber(phoneNumber, countryCode);
 
-      // Use userService to update phone number  
-      console.log('Calling userService.updateUserProfile...');
-      const { updateUserProfile } = await import('../utils/userService');
-      
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        throw new Error('Not authenticated');
+      // Use direct Supabase update since RLS policy allows users to update their own records
+      console.log('Updating phone number directly with Supabase...');
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({
+          phone_number: normalized,
+          phone_verified: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', userId);
+
+      if (updateError) {
+        console.error('Update error:', updateError);
+        throw new Error(updateError.message || 'Failed to update phone number');
       }
 
-      const updateResult = await updateUserProfile(userId, {
-        phone_number: normalized,
-        phone_verified: true,
-      } as any, session.access_token);
-      
-      if (!updateResult) {
-        throw new Error('Failed to update phone number - update returned null');
-      }
-      
       console.log('Phone number updated successfully');
 
       // Mark phone prompt as dismissed
       console.log('Marking phone prompt as dismissed...');
       const { error: dismissError } = await supabase
         .from('users')
-        .update({ phone_prompt_dismissed: true })
+        .update({ 
+          phone_prompt_dismissed: true,
+          phone_prompt_dismissed_at: new Date().toISOString(),
+        })
         .eq('id', userId);
 
       if (dismissError) {
