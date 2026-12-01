@@ -675,8 +675,15 @@ ORDER BY tablename;`,
 app.use(express.static(join(__dirname, 'dist')));
 
 // SPA fallback - serve index.html ONLY for client-side routes (not /api/*)
-app.get(/^\/(?!api\/)/, (req, res) => {
-  res.sendFile(join(__dirname, 'dist', 'index.html'));
+app.use((req, res, next) => {
+  // Only serve index.html for GET requests that are not to /api/*
+  if (req.method === 'GET' && !req.path.startsWith('/api/')) {
+    res.sendFile(join(__dirname, 'dist', 'index.html'), (err) => {
+      if (err) next();
+    });
+  } else {
+    next();
+  }
 });
 
 app.listen(PORT, async () => {
