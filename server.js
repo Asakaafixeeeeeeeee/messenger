@@ -505,6 +505,97 @@ app.get('/api/rls-check', async (req, res) => {
 });
 
 
+/**
+ * TEST ENDPOINT: Create user with auto-confirmed email
+ * POST /api/create-test-user
+ * This endpoint is for E2E testing only - bypasses email verification
+ */
+app.post('/api/create-test-user', async (req, res) => {
+  try {
+    const { email, password, displayName, phoneNumber, countryCode } = req.body;
+
+    if (!email || !password || !displayName) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Email, password, and display name are required' 
+      });
+    }
+
+    const { createClient } = await import('@supabase/supabase-js');
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      return res.status(500).json({
+        success: false,
+        message: 'Service role key not configured'
+      });
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
+    const supabaseClient = createClient(supabaseUrl, process.env.VITE_SUPABASE_ANON_KEY);
+
+    // Create user with admin API (auto-confirms email)
+    const { data: { user }, error: createError } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true, // Auto-confirm email to bypass verification
+    });
+
+    if (createError || !user) {
+      return res.status(400).json({
+        success: false,
+        message: createError?.message || 'Failed to create user'
+      });
+    }
+
+    // Create user profile in database
+    const { error: profileError } = await supabaseAdmin
+      .from('users')
+      .insert({
+        id: user.id,
+        email,
+        username: displayName.toLowerCase().replace(/\s+/g, '_'),
+        display_name: displayName,
+        phone_number: phoneNumber || null,
+        country_code: countryCode || null,
+        is_online: false,
+      });
+
+    if (profileError) {
+      return res.status(400).json({
+        success: false,
+        message: 'Failed to create user profile: ' + profileError.message
+      });
+    }
+
+    // Create notification settings
+    await supabaseAdmin
+      .from('notification_settings')
+      .insert({
+        user_id: user.id,
+        enable_notifications: true,
+        enable_sound: true,
+        enable_vibration: true,
+      });
+
+    return res.json({
+      success: true,
+      message: 'Test user created successfully',
+      user: {
+        id: user.id,
+        email,
+        displayName
+      }
+    });
+  } catch (err) {
+    res.status(500).json({
+      success: false,
+      message: err instanceof Error ? err.message : 'Error creating test user'
+    });
+  }
+});
+
 // SPA fallback - serve index.html for all routes
 app.get('*', (req, res) => {
   res.sendFile(join(__dirname, 'dist', 'index.html'));
