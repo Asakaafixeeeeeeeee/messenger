@@ -209,7 +209,7 @@ export default function ChatsPage() {
       // Only select real database columns, not foreign key relationships
       const { data: conversationData, error: convError } = await supabase
         .from('conversations')
-        .select('id,type,name,photo_url,last_message,unread_count,is_muted,is_archived,is_pinned,created_at,updated_at')
+        .select('id,type,name,avatar_url,is_muted,is_archived,is_pinned,created_at,updated_at')
         .in('id', conversationIds)
         .order('updated_at', { ascending: false });
 
@@ -222,10 +222,21 @@ export default function ChatsPage() {
         return;
       }
 
-      // For each conversation, get the other user if it's a direct chat
+      // For each conversation, get the other user if it's a direct chat, plus last message
       const conversationsWithOtherUser = await Promise.all(
         (conversationData || []).map(async (conv: any) => {
           try {
+            // Get the last message in this conversation
+            const { data: lastMsgData, error: lastMsgError } = await supabase
+              .from('messages')
+              .select('content, created_at')
+              .eq('conversation_id', conv.id)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+
+            const lastMessage = !lastMsgError && lastMsgData ? lastMsgData.content : undefined;
+
             if (conv.type === 'direct') {
               // Get the other member in this direct conversation
               const { data: otherMember, error: memberFetchError } = await supabase
@@ -245,17 +256,33 @@ export default function ChatsPage() {
                 if (!userFetchError && otherUser) {
                   return {
                     ...conv,
+                    photo_url: conv.avatar_url,
                     other_user: otherUser,
+                    last_message: lastMessage,
+                    unread_count: 0,
                   };
                 } else if (userFetchError) {
                   console.warn(`Warning: Could not load user ${otherMember.user_id}:`, userFetchError);
                 }
               }
+            } else {
+              // For group/channel conversations
+              return {
+                ...conv,
+                photo_url: conv.avatar_url,
+                last_message: lastMessage,
+                unread_count: 0,
+              };
             }
           } catch (convErr) {
             console.warn(`Warning: Error loading conversation ${conv.id}:`, convErr);
           }
-          return conv;
+          return {
+            ...conv,
+            photo_url: conv.avatar_url,
+            last_message: undefined,
+            unread_count: 0,
+          };
         })
       );
 
