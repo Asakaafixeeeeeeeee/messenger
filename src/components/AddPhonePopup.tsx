@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, AlertCircle } from 'lucide-react';
-import { normalizePhoneNumber, validatePhoneNumber } from '../utils/phoneService';
+import { validatePhoneNumber, updatePhoneNumber, dismissPhonePrompt } from '../utils/phoneService';
 import { supabase } from '../config/supabase';
 import './pages/Auth.css';
 
@@ -41,54 +41,24 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
 
     setLoading(true);
     try {
-      const normalized = normalizePhoneNumber(phoneNumber, countryCode);
-
-      // Use direct Supabase update since RLS policy allows users to update their own records
-      console.log('Updating phone number directly with Supabase...');
-      console.log('User ID:', userId);
-      console.log('Normalized phone:', normalized);
-      
-      const { data, error: updateError } = await supabase
-        .from('users')
-        .update({
-          phone_number: normalized,
-          phone_verified: true,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', userId);
-
-      console.log('Update response - data:', data, 'error:', updateError);
-
-      if (updateError) {
-        console.error('Update error details:', updateError);
-        throw new Error(updateError.message || 'Failed to update phone number');
+      // Get current session for auth token
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('No active session');
       }
 
-      // Note: without .select(), data will be null, but we know update was successful if no error
-      console.log('Phone number updated successfully');
+      // Use the updated phoneService function which uses server endpoint
+      await updatePhoneNumber(userId, phoneNumber, countryCode, true, session.access_token);
 
       // Mark phone prompt as dismissed
-      console.log('Marking phone prompt as dismissed...');
-      const { error: dismissError } = await supabase
-        .from('users')
-        .update({ 
-          phone_prompt_dismissed: true,
-          phone_prompt_dismissed_at: new Date().toISOString(),
-        })
-        .eq('id', userId);
-
-      if (dismissError) {
-        console.error('Error dismissing prompt:', dismissError);
-        // Don't throw - this is secondary
-      }
-
-      console.log('Phone prompt dismissed');
+      await dismissPhonePrompt(session.access_token);
 
       // Close popup and notify parent
       onPhoneAdded?.();
       onClose();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to add phone number';
+      console.error('Error adding phone number:', err);
       setError(message);
     } finally {
       setLoading(false);
@@ -98,14 +68,14 @@ export default function AddPhonePopup({ userId, onClose, onPhoneAdded }: AddPhon
   const handleSkip = async () => {
     setLoading(true);
     try {
-      // Mark popup as dismissed so it doesn't show again
-      const { error } = await supabase
-        .from('users')
-        .update({ phone_prompt_dismissed: true })
-        .eq('id', userId)
-        .select('id');
+      // Get current session for auth token
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('No active session');
+      }
 
-      if (error) throw error;
+      // Mark popup as dismissed so it doesn't show again
+      await dismissPhonePrompt(session.access_token);
       onClose();
     } catch (err) {
       console.error('Failed to dismiss popup:', err);

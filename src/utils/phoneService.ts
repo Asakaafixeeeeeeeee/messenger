@@ -99,12 +99,13 @@ export const searchUserByPhone = async (
   }
 };
 
-// Update user's phone number and verification status
+// Update user's phone number and verification status via server endpoint
 export const updatePhoneNumber = async (
-  userId: string,
+  _userId: string,
   phoneNumber: string,
   countryCode: string = 'GH',
-  verified: boolean = false
+  verified: boolean = false,
+  authToken?: string
 ): Promise<boolean> => {
   try {
     const normalized = normalizePhoneNumber(phoneNumber, countryCode);
@@ -116,7 +117,7 @@ export const updatePhoneNumber = async (
         .select('id')
         .eq('phone_number', normalized)
         .eq('phone_verified', true)
-        .eq('id', `neq.${userId}`)
+        .neq('id', _userId)
         .maybeSingle();
 
       if (existing) {
@@ -124,18 +125,34 @@ export const updatePhoneNumber = async (
       }
     }
 
-    const { error } = await supabase
-      .from('users')
-      .update({
+    // Get auth token if not provided
+    let token = authToken;
+    if (!token) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('No active session');
+      }
+      token = session.access_token;
+    }
+
+    // Use server endpoint to bypass RLS
+    const response = await fetch('/api/update-profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({
         phone_number: normalized,
         phone_verified: verified,
-        country_code: countryCode,
-        phone_added_at: new Date().toISOString(),
-      })
-      .eq('id', userId)
-      .select('id');
+      }),
+    });
 
-    if (error) throw error;
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || `HTTP ${response.status}`);
+    }
+
     return true;
   } catch (error) {
     console.error('Error updating phone number:', error);
@@ -144,18 +161,35 @@ export const updatePhoneNumber = async (
 };
 
 // Mark phone prompt as dismissed (for existing users)
-export const dismissPhonePrompt = async (userId: string): Promise<boolean> => {
+export const dismissPhonePrompt = async (authToken?: string): Promise<boolean> => {
   try {
-    const { error } = await supabase
-      .from('users')
-      .update({
-        phone_prompt_dismissed: true,
-        phone_prompt_dismissed_at: new Date().toISOString(),
-      })
-      .eq('id', userId)
-      .select('id');
+    // Get auth token if not provided
+    let token = authToken;
+    if (!token) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('No active session');
+      }
+      token = session.access_token;
+    }
 
-    if (error) throw error;
+    // Use server endpoint to bypass RLS
+    const response = await fetch('/api/update-profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        phone_prompt_dismissed: true,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || `HTTP ${response.status}`);
+    }
+
     return true;
   } catch (error) {
     console.error('Error dismissing phone prompt:', error);
