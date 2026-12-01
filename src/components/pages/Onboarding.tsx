@@ -260,10 +260,16 @@ export default function Onboarding() {
 
       // Update user profile via backend API (bypasses RLS)
       const updatePayload: any = {
+        display_name: onboardingData.displayName || '',
         username: onboardingData.username || '',
       };
       if (avatarUrl) {
         updatePayload.avatar_url = avatarUrl;
+      }
+      // Include phone number if provided during signup
+      if (onboardingData.phoneNumber) {
+        updatePayload.phone_number = onboardingData.phoneNumber;
+        updatePayload.phone_verified = true;
       }
 
       const updateResponse = await fetch('/api/update-profile', {
@@ -300,15 +306,23 @@ export default function Onboarding() {
       }
 
       // Update user profile via backend API (bypasses RLS)
+      const updatePayload: any = {
+        display_name: onboardingData.displayName || '',
+        username: onboardingData.username || '',
+      };
+      // Include phone number if provided during signup
+      if (onboardingData.phoneNumber) {
+        updatePayload.phone_number = onboardingData.phoneNumber;
+        updatePayload.phone_verified = true;
+      }
+
       const updateResponse = await fetch('/api/update-profile', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${sessionData.session.access_token}`,
         },
-        body: JSON.stringify({
-          username: onboardingData.username || '',
-        }),
+        body: JSON.stringify(updatePayload),
       });
 
       if (!updateResponse.ok) {

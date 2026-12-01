@@ -187,9 +187,9 @@ app.post('/api/update-profile', async (req, res) => {
     }
 
     // Update user profile
-    const { username, avatar_url } = req.body;
+    const { username, avatar_url, display_name, phone_number, phone_verified } = req.body;
     
-    if (!username && !avatar_url) {
+    if (!username && !avatar_url && !display_name && !phone_number) {
       return res.status(400).json({ error: 'No fields to update' });
     }
 
@@ -199,6 +199,9 @@ app.post('/api/update-profile', async (req, res) => {
 
     if (username !== undefined) updateData.username = username;
     if (avatar_url !== undefined) updateData.avatar_url = avatar_url;
+    if (display_name !== undefined) updateData.display_name = display_name;
+    if (phone_number !== undefined) updateData.phone_number = phone_number;
+    if (phone_verified !== undefined) updateData.phone_verified = phone_verified;
 
     const { error: updateError } = await supabaseAdmin
       .from('users')
